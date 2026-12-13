@@ -1,0 +1,177 @@
+body[data-shot] {
+  --still: var(--scene);
+  --focus: 78% 18%;
+  --art-size: cover;
+}
+body[data-shot='pocket'] {
+  --still: url('./pocket.webp');
+  --focus: 12% 48%;
+}
+body[data-shot='morning'] {
+  --still: url('./morning.webp');
+  --focus: 26% 25%;
+}
+body[data-shot='twins'] {
+  --still: url('./twins.webp');
+  --focus: center top;
+  --art-size: 100% auto;
+}
+body[data-shot='dark'] {
+  --still: radial-gradient(ellipse at 72% 38%, #150608, #000 65%);
+}
+body[data-shot] #visitor {
+  background: linear-gradient(90deg, #020811ed, #06101cca 28%, transparent 67%),
+    var(--still) var(--focus) / var(--art-size) no-repeat, #030810;
+  animation: develop 0.75s ease-out;
+}
+body[data-shot] #story {
+  padding: 28px;
+  background: none;
+  max-width: min(48vw, 560px);
+  width: 100%;
+  margin: 0 43vw 0 0;
+}
+body[data-shot] #subject {
+  letter-spacing: 0.065em;
+  font-size: clamp(23px, 2.12vw, 40px);
+  text-wrap: balance;
+}
+body[data-shot] #story p {
+  font-size: clamp(16px, 1.19vw, 21px);
+  color: #eef6f9;
+  line-height: 1.9;
+  text-shadow: 0 1px 4px #000;
+}
+body[data-shot] #story button {
+  border-radius: 3px;
+  font-size: clamp(15px, 1.06vw, 19px);
+  background: linear-gradient(90deg,#193342ef,#0d2134b5);
+  border-color: #c2ecfa45;
+}
+body[data-shot] #story button:hover {
+  background: #2d5666ed;
+}
+body[data-shot='dark'] #layer {
+  background: black;
+}
+body[data-shot='dark'] #story {
+  margin: 0;
+}
+body[data-shot='twins'] #visitor {
+  background: linear-gradient(transparent 34%,#030810ab 48%,#030810 72%),
+    var(--still) center top / 100% auto no-repeat, #030810;
+}
+body[data-shot='twins'] #layer {
+  align-items: flex-end;
+}
+body[data-shot='twins'] #story {
+  margin: 0 auto 2vh;
+  width: min(94vw, 1160px);
+  max-width: none;
+  padding: 22px;
+  background: linear-gradient(transparent, #040a13b5 19%, #040a1300);
+}
+body[data-chapter='3']:not(.flat) .mark:not(.primary) {
+  display: none;
+}
+@media (min-aspect-ratio: 101/100) {
+  body[data-shot='morning'] #visitor {
+    background: linear-gradient(270deg, #060a12ed, #0b131daa 36%, transparent 61%),
+      var(--still) 26% 25% / cover;
+  }
+  body.later[data-shot='morning'] #story {
+    margin: 0 0 0 47vw;
+  }
+  body.later[data-shot='twins'] #story {
+    margin: 0 auto 2vh;
+    width: min(94vw, 1160px);
+    max-width: none;
+    background: linear-gradient(transparent, #040a13b5 19%, #040a1300);
+  }
+}
+body[data-shot='twins'] #tag::after {
+  content: '02 → 03';
+  display: inline-block;
+  color: #ff7273;
+  font: 600 1.2em monospace;
+  margin-left: 1.4em;
+  animation: develop 1.45s ease both;
+}
+body[data-shot='twins'] #options {
+  display: flex;
+  gap: 12px;
+}
+body[data-shot='twins'] #options button {
+  flex: 1;
+}
+@keyframes develop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (max-aspect-ratio: 1/1) {
+  body[data-shot] #visitor {
+    background: linear-gradient(transparent 29%, #030810 55%),
+      var(--still) var(--focus) / auto 53dvh no-repeat, #030810;
+    background-position-y: top;
+  }
+  body[data-shot='twins'] #visitor {
+    background: linear-gradient(transparent 23%, #030810 45%),
+      var(--still) center 8dvh / 120% auto no-repeat, #030810;
+  }
+  body[data-shot] #layer {
+    align-items: flex-end;
+  }
+  body[data-shot] #story {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 2vh;
+    padding: 42px 6vw 20px;
+    max-height: 71dvh;
+    background: linear-gradient(transparent, #030810ed 17%, #030810);
+  }
+  body[data-shot='dark'] #layer {
+    align-items: center;
+  }
+  body.later[data-shot='dark'] #story {
+    padding: 22px;
+    background: transparent;
+  }
+  body[data-shot='twins'] #story {
+    max-height: min(70dvh, calc(95dvh - 38vw));
+    padding: 18px 4vw;
+  }
+  body[data-shot='twins'] #options {
+    display: grid;
+    gap: 8px;
+  }
+  body[data-shot] #story p {
+    line-height: 1.72;
+    font-size: 15px;
+  }
+  body[data-shot] #subject {
+    margin: 9px 0;
+    font-size: 22px;
+  }
+  body[data-shot] #options {
+    margin-top: 16px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body[data-shot] #story {
+    max-height: 85dvh;
+    padding: 14px 12px;
+  }
+  body[data-shot='twins'] #story {
+    max-height: 64dvh;
+    margin-bottom: 0;
+  }
+  body[data-shot] #story p {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-shot] #visitor, body[data-shot='twins'] #tag::after {
+    animation: none;
+  }
+}

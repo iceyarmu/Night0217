@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060d13" />
+    <title>附近的人 · 第一夜｜夜城异闻录</title>
+    <link rel="icon" href="/avatar.webp" />
+    <link rel="preload" href="/night.webp" as="image" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/series.css" />
+  </head>
+  <body data-view="cover" data-chapter="1">
+    <canvas id="world"></canvas>
+    <div id="shade"></div>
+    <section id="wipe">
+      <canvas id="print"></canvas>
+      <canvas id="fog"></canvas>
+      <button id="wipeHelp"></button>
+    </section>
+    <main id="cover">
+      <div id="art"><img src="/night.webp" alt="" /><canvas id="rain"></canvas></div>
+      <div class="tint"></div>
+      <div class="brand">
+        <span class="eye"><i></i></span>夜城异闻录
+      </div>
+      <nav id="chapters" aria-label="选择章节">
+        <button data-select="1">第一夜 <strong>附近的人</strong></button>
+        <button data-select="2">第二夜 <strong>夜泳</strong></button>
+      </nav>
+      <section class="intro">
+        <div class="chapter"><b></b>第一夜<span></span>CHAPTER 01</div>
+        <h1><img src="/title.webp" alt="附近的人" /></h1>
+        <div class="sub">SOMEONE NEARBY</div>
+        <button id="start">
+          <span class="avatar"><img src="/avatar.webp" alt="" /></span>
+          <span class="preview">
+            <span class="sender">附近的人 <i data-lucide="map-pin"></i> <em>12 m</em></span>
+            <span class="first">你一个人在家吗？</span>
+          </span>
+          <span class="time">02:17</span>
+          <span class="open">查看消息 <i data-lucide="chevron-right"></i></span>
+        </button>
+        <button id="invitation">
+          <span class="avatar"><img src="/zhou.webp" alt="周野" /></span>
+          <span class="preview">
+            <span class="sender">周野 <em>泳馆 · B3</em></span>
+            <span class="first">今晚还来游泳吗？</span>
+          </span>
+          <span class="time">02:17</span>
+          <span class="open">赴约 <i data-lucide="chevron-right"></i></span>
+        </button>
+      </section>
+      <div class="headphones"><i data-lucide="headphones"></i>建议佩戴耳机体验</div>
+      <div class="weather">
+        <i data-lucide="cloud-rain"></i> 夜城 <span>/</span> 暴雨 <span>·</span> 23°C
+      </div>
+    </main>
+    <div id="hud">
+      <div id="points"></div>
+      <button id="task">
+        <span><i data-lucide="scan-eye"></i>调查目标</span><strong id="objective"></strong
+        ><i data-lucide="chevron-right"></i>
+      </button>
+      <div id="stick"><i></i></div>
+      <div id="cross"></div>
+      <div id="help">
+        <kbd>WASD</kbd> 移动 <b></b> 拖动视角 <b></b> 点击标记调查 <b></b> <kbd>E</kbd> 互动
+      </div>
+      <button id="mobile">
+        <i data-lucide="smartphone"></i><span>许川<small class="dist">12 m</small></span>
+      </button>
+      <div id="air">
+        <span>剩余氧气</span
+        ><meter min="0" max="100" low="25" high="45" optimum="100" value="100"></meter><b></b>
+      </div>
+      <button id="surface">上浮换气 ↑</button>
+      <button id="notes"><i data-lucide="notebook-text"></i> 调查手记</button>
+      <div id="tips"></div>
+    </div>
+    <div id="layer">
+      <section id="phone">
+        <div class="status">
+          02:17 <i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i>
+        </div>
+        <div class="contact">
+          <img src="/avatar.webp" alt="" />
+          <div>许川 <small>28 岁 · 男</small><br /><span>在线</span></div>
+          <em><i data-lucide="map-pin"></i><span class="dist">12 m</span></em>
+        </div>
+        <div id="messages" aria-live="polite"></div>
+        <div id="replies"></div>
+        <div class="bar"></div>
+      </section>
+      <section id="story">
+        <span id="tag"></span>
+        <h2 id="subject"></h2>
+        <div id="text"></div>
+        <div id="options"></div>
+      </section>
+      <div id="visitor"></div>
+    </div>
+    <nav id="tools">
+      <button id="files" aria-label="夜城档案馆"><i data-lucide="folder-open"></i> 档案馆</button>
+      <button id="home" title="返回封面" aria-label="返回封面"><i data-lucide="house"></i></button>
+      <button id="audio" title="开启声音" aria-label="开启声音"><i data-lucide="volume-x"></i></button>
+      <button id="full" title="全屏" aria-label="全屏"><i data-lucide="maximize"></i></button>
+    </nav>
+    <dialog id="archive" aria-label="夜城档案馆">
+      <header>
+        <h2>夜城档案馆</h2>
+        <span id="stats"></span>
+        <button id="closeArchive" aria-label="关闭档案馆"><i data-lucide="x"></i></button>
+      </header>
+      <div id="cork">
+        <div id="cases"></div>
+        <div id="threads"></div>
+      </div>
+      <footer>
+        <p id="detail" aria-live="polite"></p>
+        <button id="tape">查看隐藏对话</button>
+      </footer>
+    </dialog>
+    <dialog id="confirm">
+      <h2>返回封面？</h2>
+      <p>本次调查会从头开始。</p>
+      <form method="dialog">
+        <button value="stay">继续调查</button><button value="exit">返回封面</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

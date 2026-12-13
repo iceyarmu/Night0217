@@ -1,0 +1,64 @@
+.night8-reader {
+  margin: 18px auto;
+  color: #b7f4ff;
+  text-align: center;
+  background: #040e14;
+  border: 1px solid #275369;
+  border-radius: 12px;
+  padding: 15px;
+}
+.night8-reader input {
+  width: 100%;
+  accent-color: #6dc8eb;
+  height: 30px;
+  touch-action: pan-y;
+  cursor: pointer;
+  margin: 8px auto;
+}
+.night8-reader output {
+  font-size: 13px;
+  display: block;
+}
+.night8-reader .band {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  margin: 2px auto;
+  color: #134968;
+  background: #68b8dc;
+  border-radius: 5px;
+  overflow: hidden;
+  font: 700 18px monospace;
+}
+.night8-reader .band span {
+  padding: 8px 0;
+}
+.night8-reader .band span:nth-child(n + 4):nth-child(-n + 6) {
+  color: #002942;
+  background: #d9f6ff;
+}
+.night8-reader strong {
+  font: 22px monospace;
+  letter-spacing: 0.12em;
+}
+.night8-reader .tape-line {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  position: relative;
+  height: 56px;
+  margin-top: 8px;
+}
+.night8-reader .tape-line i {
+  flex: 1;
+  background: #429bac;
+}
+.night8-reader .tape-line:after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--head);
+  width: 3px;
+  background: #ff5655;
+  box-shadow: 0 0 8px red;
+}
