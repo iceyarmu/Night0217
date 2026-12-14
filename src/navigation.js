@@ -56,12 +56,13 @@ export const deck = {
 
 export const water = {
   spots: {
-    goggles: { name: '泳镜', at: [5, -2.89, -4.9], stand: [5, -3.92] },
-    seven: { name: '水底的 7', at: [5, -2.99, -6.9], stand: [5, -5.23] },
+    goggles: { name: '沉底泳镜', at: [-1.2, -2.89, -0.6], stand: [-1.2, 0.3] },
+    seven: { name: '水底 7 号口', at: [5, -2.99, -6.9], stand: [4.2, -5.8] },
   },
   eye: -1.5,
-  spawn: [5, 9],
-  pitch: -0.12,
+  spawn: [-4.4, 9.2],
+  yaw: -0.34,
+  pitch: -0.14,
   bounds: [-5.6, 5.6, -10.7, 10.7],
   obstacles: [],
   corners: [],

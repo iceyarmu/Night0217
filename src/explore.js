@@ -126,6 +126,7 @@ export function explore(visit, updateDistance) {
     opening = 0,
     opened = false
   let tracking = false,
+    moving = false,
     route = [],
     moveX = 0,
     moveZ = 0,
@@ -137,6 +138,20 @@ export function explore(visit, updateDistance) {
   function walk(id) {
     if (!enabled || !area?.spots[id] || paused()) return
     if (!gl) {
+      visit(id)
+      return
+    }
+    // Underwater stealth dive: forbid long-range auto-swim cheating; player must swim near first!
+    if (area === water) {
+      const [tx, , tz] = area.spots[id].at
+      const d = Math.hypot(pos.x - tx, pos.z - tz)
+      if (d > 3.4) {
+        const tipsEl = $('tips')
+        if (tipsEl)
+          tipsEl.textContent =
+            '距离目标还有 ' + d.toFixed(1) + ' 米！请用 WASD / 摇杆亲自游近再点击（红光扫过时停下屏息）'
+        return
+      }
       visit(id)
       return
     }
@@ -203,7 +218,8 @@ export function explore(visit, updateDistance) {
     if (turn || tilt) look(turn * 400 * dt, tilt * 400 * dt)
     if (!area.fixed && (dx || dz)) {
       goal = null
-      const k = (dt * (area === apartment ? 2.45 : 3.9)) / Math.max(1, Math.hypot(dx, dz))
+      const speed = area === water ? 2.15 : area === apartment ? 2.45 : 3.9
+      const k = (dt * speed) / Math.max(1, Math.hypot(dx, dz))
       const x = pos.x + k * (dx * Math.cos(yaw) + dz * Math.sin(yaw))
       const z = pos.z + k * (dz * Math.cos(yaw) - dx * Math.sin(yaw))
       if (!blocked(area, x, pos.z, opened)) pos.x = x
@@ -232,6 +248,7 @@ export function explore(visit, updateDistance) {
       }
     }
     const moved = Math.hypot(startX - pos.x, startZ - pos.z)
+    moving = moved > 0.004
     stride += moved
     if (moved && stride > nextStep) {
       sound.play(area === water ? 'swim' : 'step')
@@ -253,6 +270,13 @@ export function explore(visit, updateDistance) {
       if (area === water) {
         el.hidden = id !== (focus === 'seven' ? 'seven' : 'goggles')
         if (el.hidden) continue
+        const horiz = Math.hypot(pos.x - point.x, pos.z - point.z)
+        const span = el.querySelector('span')
+        if (span) {
+          span.textContent =
+            area.spots[id].name + (horiz <= 3.4 ? ' · 点击调查 [E]' : ' · ' + horiz.toFixed(1) + 'm')
+        }
+        el.classList.toggle('in-reach', horiz <= 3.4)
       }
       if (!gl) continue
       v.copy(point).project(cam)
@@ -310,6 +334,9 @@ export function explore(visit, updateDistance) {
     },
     dive,
     walk,
+    isMoving() {
+      return moving
+    },
     unlock() {
       opened = true
     },

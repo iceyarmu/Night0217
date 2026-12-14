@@ -335,16 +335,19 @@ export function buildPool(scene) {
   for (let i = 1; i < 6; i++) rod(-7.68 + i * 0.066, i * 0.29, 2.69, 0, 0, 0.62)
   part(new T.TorusGeometry(0.32, 0.085, 12, 30), 0xff572b, -7.04, 1, 3.37)
 
-  // The anomaly in the last lane.
+  // The anomaly in the deep pool: sunken goggles mid-pool with nylon guide line to hatch 7.
   sign('7', 5, -2.99, -6.9, 1.51, 2.44, 0, '#04182a', '#8fe5ed', -half)
-  plane(shadow, 5, -2.97, -4.9, 0.7, 0.36, 0, -half)
-  for (const x of [4.91, 5.09]) {
-    part(new T.TorusGeometry(0.071, 0.015, 9, 26).scale(1, 0.71, 1).rotateX(-1.08), red, x, -2.912, -4.9)
-    part(new T.SphereGeometry(0.066, 18, 8).scale(1, 0.32, 0.71), iron, x, -2.919, -4.9)
+  glow(5, -2.84, -6.9, 1.6, 0.7, 0x22dbfc, 0.24)
+  plane(shadow, -1.2, -2.97, -0.6, 0.7, 0.36, 0, -half)
+  for (const x of [-1.29, -1.11]) {
+    part(new T.TorusGeometry(0.071, 0.015, 9, 26).scale(1, 0.71, 1).rotateX(-1.08), red, x, -2.912, -0.6)
+    part(new T.SphereGeometry(0.066, 18, 8).scale(1, 0.32, 0.71), iron, x, -2.919, -0.6)
   }
-  rod(4.97, -2.915, -4.9, 0.06, 0, 0, 0.012, iron)
-  part(new T.TorusGeometry(0.16, 0.014, 7, 27, Math.PI).rotateX(-half), iron, 5, -2.935, -4.9)
-  glow(5, -2.83, -4.9, 1.4, 0.6, 0x22dbfc, 0.23)
+  rod(-1.23, -2.915, -0.6, 0.06, 0, 0, 0.012, iron)
+  part(new T.TorusGeometry(0.16, 0.014, 7, 27, Math.PI).rotateX(-half), iron, -1.2, -2.935, -0.6)
+  glow(-1.2, -2.83, -0.6, 1.4, 0.6, 0x22dbfc, 0.28)
+  // Subtle taut nylon guide line from sunken goggles toward hatch 7
+  rod(-1.2, -2.95, -0.6, 6.2, 0, -6.3, 0.012, 0x76d6ea)
 
   const solids = new T.Mesh(
     mergeGeometries(staticParts),

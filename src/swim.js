@@ -10,13 +10,13 @@ const boardLines = [
 ]
 
 const objectives = {
-  rules: '查看池边值班公示与须知',
-  clock: '查看北墙电子钟',
-  chair: '检查红漆救生椅',
-  locker: '破解 0719 储物柜密码',
-  start: '趁他还在机房，去第六出发台下水',
-  goggles: '潜入深水区寻找沉底黑泳镜',
-  seven: '顺着标记游向水底 7 号检修口',
+  rules: '查看南墙值班公示栏与须知',
+  chair: '检查池边红漆救生椅',
+  locker: '查看更衣区 0719 储物柜',
+  clock: '查看北墙停电电子钟',
+  start: '去第六出发台准备下潜取铁证',
+  goggles: '亲自潜游并躲避强光，寻找池底沉底泳镜',
+  seven: '沿尼龙绳游向水底 7 号检修口（红光时静止）',
 }
 
 export function nightSwim({
@@ -35,23 +35,89 @@ export function nightSwim({
     seenChair = false,
     unlocked = false,
     goggles = false,
-    under = false
+    under = false,
+    ambushTriggered = false,
+    breathTier = 0 // 0=base(14.5s), 1=good(16.5s), 2=perfect(19s)
   let air = 100,
+    exposure = 0,
     ticker,
     previous,
-    crisisTimer
+    crisisTimer,
+    miniRaf,
+    miniTimer,
+    miniKeyHandler,
+    diveKeyHandler,
+    beamPhase = 0,
+    beamDanger = false,
+    isPeeking = false,
+    peekTimer = null
+
+  const maxAirSeconds = () => (breathTier === 2 ? 19 : breathTier === 1 ? 16.5 : 14.5)
+
+  function closeMini() {
+    if (miniRaf) {
+      cancelAnimationFrame(miniRaf)
+      miniRaf = null
+    }
+    if (miniTimer) {
+      clearInterval(miniTimer)
+      miniTimer = null
+    }
+    if (miniKeyHandler) {
+      window.removeEventListener('keydown', miniKeyHandler)
+      miniKeyHandler = null
+    }
+    const el = $('miniOverlay')
+    if (el) {
+      el.querySelectorAll('video').forEach((v) => {
+        v.pause()
+        v.removeAttribute('src')
+        v.load()
+      })
+      el.classList.remove('theater-mode')
+      el.hidden = true
+      el.replaceChildren()
+    }
+  }
 
   function stopPoolCrisis() {
     clearInterval(crisisTimer)
     crisisTimer = null
   }
 
+  function clearDiveControls() {
+    clearInterval(ticker)
+    ticker = null
+    clearTimeout(peekTimer)
+    peekTimer = null
+    isPeeking = false
+    beamDanger = false
+    exposure = 0
+    if (diveKeyHandler) {
+      window.removeEventListener('keydown', diveKeyHandler)
+      diveKeyHandler = null
+    }
+    const vig = $('diveVignette')
+    if (vig) vig.className = ''
+    const hud = $('beamHud')
+    if (hud) hud.classList.remove('danger')
+    const expWrap = $('beamExp')
+    if (expWrap) expWrap.classList.remove('active')
+    const expBar = $('beamExpBar')
+    if (expBar) expBar.style.width = '0%'
+    const btn = $('breatheBtn')
+    if (btn) {
+      btn.onclick = null
+      btn.classList.remove('danger')
+    }
+  }
+
   function target() {
     if (under) return goggles ? 'seven' : 'goggles'
     if (!read) return 'rules'
-    if (!seenClock) return 'clock'
     if (!seenChair) return 'chair'
     if (!unlocked) return 'locker'
+    if (!seenClock) return 'clock'
     return 'start'
   }
 
@@ -63,86 +129,298 @@ export function nightSwim({
 
   const back = ['回到泳馆', () => roam()]
 
+  // ================= ACT 1: 5 WEEKS LATER — SWIMMING LESSONS =================
   function begin() {
     stopPoolCrisis()
-    sound.tension(0.14)
-    const hasN1Key = found('key') || found('card') || found('oldphone')
+    closeMini()
+    clearDiveControls()
+    sound.tension(0.08)
+    const hasN1 = found('key') || found('card') || found('oldphone')
     playCinema({
       portrait: 'zhou.webp',
       steps: [
         {
           bg: 'linche.jpg',
-          scene: '第二夜 · 夜城商业中心 B3',
+          scene: '第二夜 · 五周后 · 八月下旬',
           who: '林澈',
           role: 'me',
-          voice: hasN1Key ? 'n2_intro_1a' : 'n2_intro_1b',
-          text: hasN1Key
-            ? '昨晚刚搬进兰庭公寓 {code:704}，就撞进了前租客{name:许川}与「{who:老K}」的暗流。天亮收拾旧书和纸箱时，我又翻出了一张印着「{clue:夜城商业中心 B3 泳馆 · 0719}」的蓝绿体验卡，背面用铅笔潦草写着：停电后取。'
-            : '搬进兰庭公寓 {code:704} 的第二天，我在前租客留下的旧书夹页里翻出了一张蓝绿卡片——「{clue:夜城商业中心 B3 泳馆 · 0719}」，背面用铅笔写着一行小字：停电后取。',
+          voice: hasN1 ? 'n2_act1_1a' : 'n2_act1_1b',
+          text: hasN1
+            ? '距离兰庭公寓 704 那场暴雨夜，已经过去整整五周。{name:许川}像人间蒸发一样彻底断了消息，我也回归了单身自由摄影师的接单日常——只是书桌抽屉里，一直压着当时在 704 旧书里翻出的那张蓝绿老卡：「{clue:夜城商业中心 B3 恒温泳馆 · 0719}」。'
+            : '搬来夜城已经一个多月，我接了一单报酬极高的运动品牌{clue:水下人像商业样片}。书桌抽屉里恰好压着前租客留下的一张老旧体验卡：「{clue:夜城商业中心 B3 恒温泳馆 · 0719}」。',
         },
         {
           who: '林澈',
           role: 'me',
-          voice: 'n2_intro_2',
-          text: '本来这两天也正给客户找水下人像的试拍场地，我按捺不住好奇心，傍晚挎着相机去了趟 B3 老恒温泳馆踩点。刚在更衣区门口盯着 {code:0719} 柜子多看了两眼，一个自称晚班教练「{name:周野}」的男人就搭上了话。',
+          voice: 'n2_act1_2',
+          text: '说来丢人，我虽然接了水下拍摄单，自己却是个半吊子旱鸭子——浅水区能狗刨两下，一进深水区就心慌呛水，闭气连十秒都撑不住。为了不砸掉这单大活，我顺手拿着那张老卡，去冷清便宜的 B3 老泳馆报了四节晚班闭气私教课。',
         },
         {
-          who: '林澈',
-          role: 'me',
-          voice: 'n2_intro_3',
-          text: '他二十九岁，肩宽腰窄、浑身练得极硬朗，嗓音沙哑带股野气。我明显察觉他余光扫见了我指间露出的 {code:0719} 卡片，眼神沉了一瞬，却不动声色笑着约我今晚闭馆后免费包场拍片、顺便教我换气——怎么看，我们俩都在借着这场深夜约会互相试探。',
-        },
-        {
-          bg: 'nightpool.webp',
+          bg: 'n2-lesson.jpg',
+          video: 'video/n2-v1-lesson.mp4',
           sfx: 'splash',
-          tension: 0.24,
-          scene: '02:17 · 地下三层泳馆',
+          tension: 0.14,
+          scene: '私教课第 1 晚 · 22:30 · B3 浅水区',
           who: '林澈',
           role: 'me',
-          voice: 'n2_intro_4',
-          text: '凌晨两点十七分，空旷寂静的泳馆泛着幽蓝水波。黑发滴水的男人伏在池边，额头架着黑泳镜，红绳金属哨垂在滚烫紧实的胸口，冲我挑起眉梢。',
+          voice: 'n2_act1_3_v2',
+          text: '给我上课的是个自称晚班教练「{name:周野}」的男人。二十九岁，肩宽腰窄、肌肉练得极硬朗，额头架着黑泳镜，胸口垂着一只红绳金属哨——离近了才注意到，他锁骨下和肋侧留着几道早已愈合发白的细疤，指关节上也磨着一层厚厚的老茧。',
         },
         {
           who: '周野',
           role: 'name',
-          voice: 'n2_intro_5',
-          text: '「真准时啊，林摄影师。白天人多眼杂，现在闭馆了，整个池子都是咱俩的——衣服换好没有，还是想我帮你脱？」',
+          voice: 'n2_act1_4',
+          text: '浅水池波光晃动。他站在我身侧半步，滚烫宽厚的手掌直接扶住我浸在水里的腰侧，另一只手轻轻抬起我发僵的下巴，低声嗤笑：「林摄影师，你这哪像来学深潜的，整个人抖得跟掉进水里的小狗似的——真敢接水下拍摄单？」',
           choices: [
             {
-              label: '蹲到池边举起相机：「少占便宜。我先给你拍两张湿身照，算付你今晚包场费？」',
+              label: '耳根瞬间烧红，嘴硬扶住池沿：「谁抖了！我只是……深水区水太凉，你先教我换气！」',
               branch: [
                 {
                   who: '周野',
                   role: 'name',
-                  voice: 'n2_intro_6a',
-                  text: '他低笑一声，湿淋淋的小臂撑着瓷砖凑近半寸，水珠砸在我手背上：「行啊，小狗嘴还挺甜。先别急着按快门，我去机房把顶灯关了只留水底灯，拍出来才够味——你先热热身，更衣区那边锁着，别乱翻。」',
+                  voice: 'n2_act1_5a',
+                  text: '他眼底带着促狭的野气凑近耳畔，湿热的气息擦过我耳廓：「行，嘴硬的小狗。那别光抓着瓷砖不撒手——手给我，今晚先把水下吐泡换气练熟了。」',
                 },
               ],
             },
             {
-              label: '耳根微热，顺势试探：「你白天看我那张 0719 体验卡看得挺仔细，这泳馆闭馆后真没别人？」',
+              label: '目光落在他指节的老茧和肋侧旧疤上：「教练，泳池教练的手怎么会磨出像打拳才有的厚茧？」',
               branch: [
                 {
                   who: '周野',
                   role: 'name',
-                  voice: 'n2_intro_6b',
-                  text: '他眼底锋利地一闪，随即笑得漫不经心，翻身上岸揉了把湿发：「职业习惯罢了，怕你拿错过期卡进不来。放心，今晚就咱俩。我先去后面机房把顶灯调暗，你在这儿热热身，更衣区锁着，别乱翻。」',
+                  voice: 'n2_act1_5b_v2',
+                  text: '他动作极快地顿了一瞬，眼底闪过一丝锋利的戒备，随即漫不经心地勾起嘴角：「以前在老拳馆练过几年，落下的旧疤。小摄影师观察力倒挺毒——先顾好你自己的肺活量吧，下水！」',
                 },
               ],
             },
           ],
         },
+      ],
+      onDone: () => openBreathLesson(),
+    })
+  }
+
+  // ================= MINI-GAME 1: TIGHTER BREATHING RHYTHM LESSON =================
+  function openBreathLesson() {
+    closeMini()
+    sound.environment('pool')
+    sound.tension(0.18)
+    const overlay = $('miniOverlay')
+    overlay.hidden = false
+    let round = 1
+    const totalRounds = 5
+    let hits = 0
+    let pos = 8
+    let dir = 1
+    let locked = false
+    let zoneStart = 38
+    let zoneWidth = 22
+    let speed = 78
+    let lastTime = performance.now()
+
+    overlay.innerHTML = `
+      <div class="mini-card">
+        <img class="mini-bg" src="/n2-lesson.jpg" alt="泳池换气私教课" />
+        <div class="mini-head">
+          <span class="mini-tag">第一幕 · 晚班游泳私教课挑战</span>
+          <span class="mini-score" id="rScore">第 1 / 5 轮 · 命中 0 次</span>
+        </div>
+        <h2 class="mini-title">水中闭气与换气节奏训练</h2>
+        <p class="mini-desc">周野扶稳你的腰教你水下换气。随着轮数加深，节拍越来越快、换气窗口越来越窄！当白点滑入<strong>青色区间</strong>时精准按下 <kbd>Space</kbd> 或点击按钮：命中 <strong>4 次以上</strong>解锁完美闭气（19 秒），2~3 次解锁进阶闭气（16.5 秒）。</p>
+        <div class="rhythm-box">
+          <div class="rhythm-track">
+            <div class="rhythm-target" id="rTarget"></div>
+            <div class="rhythm-cursor" id="rCursor"></div>
+          </div>
+          <div class="rhythm-feedback" id="rFeed">盯着光点滑入高亮区间，默数节拍再抬头换气！</div>
+          <div class="mini-actions" id="rActions">
+            <button class="mini-btn" id="rHitBtn">吸气换气！（空格 Space）</button>
+          </div>
+        </div>
+      </div>
+    `
+
+    const targetEl = $('rTarget')
+    const cursorEl = $('rCursor')
+    const scoreEl = $('rScore')
+    const feedEl = $('rFeed')
+    const actionsEl = $('rActions')
+
+    function setupRound() {
+      zoneWidth = Math.max(12, 22 - (round - 1) * 2.5)
+      zoneStart = 20 + Math.random() * (60 - zoneWidth)
+      speed = 78 + (round - 1) * 15
+      targetEl.style.left = zoneStart + '%'
+      targetEl.style.width = zoneWidth + '%'
+      scoreEl.textContent = `第 ${round} / ${totalRounds} 轮 · 命中 ${hits} 次`
+      locked = false
+    }
+
+    const hitQuips = [
+      '「漂亮！肺活量稳住了，腰别塌，下一轮我加快手势。」',
+      '「不错嘛林摄影师，水下吐气顺多了——继续，手别松开我。」',
+      '「够聪明，一点就透。比刚才发抖的时候乖多了。」',
+      '「气息完全卡准了！照这进度，深水区也敢放你下去了。」',
+      '「全中！看来这笔私教费没白收，今晚游完请你喝热豆浆。」',
+    ]
+    const missQuips = [
+      '呛了一口水咳得直冒水花！他单臂把你捞进滚烫的胸口拍背：「别急着吸气，蠢小狗，盯着我的手势再来。」',
+      '节奏偏了半拍，鼻腔一阵发酸！他顺手抹掉你睫毛上的水珠低笑：「慌什么？有我扶着你呢，沉住气。」',
+    ]
+
+    function finishLesson() {
+      if (miniRaf) {
+        cancelAnimationFrame(miniRaf)
+        miniRaf = null
+      }
+      if (miniKeyHandler) {
+        window.removeEventListener('keydown', miniKeyHandler)
+        miniKeyHandler = null
+      }
+      breathTier = hits >= 4 ? 2 : hits >= 2 ? 1 : 0
+      const tierLabel =
+        breathTier === 2
+          ? `完美出师（${hits}/5）· 闭气上限 19.0 秒`
+          : breathTier === 1
+            ? `进阶合格（${hits}/5）· 闭气上限 16.5 秒`
+            : `基础水平（${hits}/5）· 闭气上限 14.5 秒`
+      scoreEl.textContent = tierLabel
+      feedEl.className = 'rhythm-feedback ' + (breathTier >= 1 ? 'hit' : 'miss')
+      feedEl.textContent =
+        breathTier === 2
+          ? '四晚特训下来，你已经能在深水里沉住气稳定换气！他扯下毛巾盖在你湿漉漉的头上揉了一把：「行，算你完美出师。」'
+          : breathTier === 1
+            ? '总算敢把头埋进水里卡拍换气了。如果你想在后面深水潜行拿满 19 秒完美闭气，也可以再挑战一轮！'
+            : '呛了不少水，深水区会非常吃力——建议再练一轮提升闭气上限！'
+      actionsEl.innerHTML = ''
+      const goBtn = document.createElement('button')
+      goBtn.className = 'mini-btn'
+      goBtn.textContent = '继续剧情 · 进入第四晚深夜'
+      goBtn.onclick = () => {
+        sound.play('click')
+        closeMini()
+        startNightFour()
+      }
+      actionsEl.append(goBtn)
+      if (breathTier < 2) {
+        const retryBtn = document.createElement('button')
+        retryBtn.className = 'mini-btn secondary'
+        retryBtn.textContent = '再练一轮（冲击 4/5 完美闭气）'
+        retryBtn.onclick = () => {
+          sound.play('click')
+          openBreathLesson()
+        }
+        actionsEl.append(retryBtn)
+      }
+    }
+
+    function attemptHit() {
+      if (locked) return
+      locked = true
+      const ok = pos >= zoneStart - 1.0 && pos <= zoneStart + zoneWidth + 1.0
+      if (ok) {
+        hits++
+        sound.play('unlock')
+        feedEl.className = 'rhythm-feedback hit'
+        feedEl.textContent = '✓ 精准换气！' + hitQuips[Math.min(hits - 1, hitQuips.length - 1)]
+      } else {
+        sound.play('splash')
+        feedEl.className = 'rhythm-feedback miss'
+        feedEl.textContent = '✗ 节奏偏了！' + missQuips[(round + hits) % missQuips.length]
+      }
+      setTimeout(() => {
+        if ($('miniOverlay').hidden) return
+        if (round >= totalRounds) {
+          finishLesson()
+        } else {
+          round++
+          setupRound()
+        }
+      }, 900)
+    }
+
+    $('rHitBtn').onclick = attemptHit
+    miniKeyHandler = (e) => {
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault()
+        attemptHit()
+      }
+    }
+    window.addEventListener('keydown', miniKeyHandler)
+
+    setupRound()
+    lastTime = performance.now()
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000)
+      lastTime = now
+      if (!locked) {
+        pos += dir * speed * dt
+        if (pos >= 96) {
+          pos = 96
+          dir = -1
+        } else if (pos <= 4) {
+          pos = 4
+          dir = 1
+        }
+        cursorEl.style.left = pos + '%'
+      }
+      miniRaf = requestAnimationFrame(tick)
+    }
+    miniRaf = requestAnimationFrame(tick)
+  }
+
+  // ================= ACT 2: NIGHT 4 — RETURNING FOR CAMERA BATTERY =================
+  function startNightFour() {
+    sound.tension(0.24)
+    playCinema({
+      portrait: 'zhou.webp',
+      steps: [
+        {
+          bg: 'nightpool.webp',
+          sfx: 'step',
+          scene: '第四晚 · 凌晨 02:17 · 折返泳馆',
+          who: '林澈',
+          role: 'me',
+          voice: 'n2_act2_1',
+          text:
+            breathTier >= 1
+              ? '连续上了四晚私教课，我终于不再怕深水，闭气也能稳稳撑住。每晚游完他还会顺路陪我在街口喝杯热豆浆——今晚刚换好白衬衫走出 B3，我却摸到相机包一空：备用电池落在了池边出发台。'
+              : '连续四晚跟着他泡在池子里，我总算勉强敢下深水了。今晚游完换好白衬衫走出 B3，我一摸相机包却暗叫不好：备用电池落在了池边出发台。',
+        },
+        {
+          sfx: 'shock',
+          tension: 0.36,
+          who: '林澈',
+          role: 'me',
+          voice: 'n2_act2_2_v2',
+          text: '我拿 0719 老门禁卡刷开侧门折返，却听见更衣区传来铁皮柜急促翻动的声响——走近一看，平时不紧不慢的「{name:周野}」正连夜清空 {code:0719} 储物柜，往黑色防水背包里塞一卷{warn:早已干涸发褐、沾满半年前旧血印的拳击缠手绷带}和几张旧名片！',
+        },
+        {
+          who: '周野',
+          role: 'name',
+          voice: 'n2_act2_3_v2',
+          text: '门轴轻响，他瞳孔骤然一缩，飞快把旧绷带和名片塞回 {code:0719} 柜随手一合，转身扯过毛巾盖住背包，嗓音瞬间沉了几分：「怎么又回来了？电池在出发台对吧——明天清场乱得很，我先去机房拉总闸，你拿完电池赶紧走，更衣区这边别乱碰。」',
+        },
         {
           who: '林澈',
           role: 'me',
-          voice: 'n2_intro_7',
-          text: '他转身走进机房通道，沉重的铁门在身后轻轻合上。看着他特意叮嘱别碰的更衣区，还有南墙那块显眼的值班公示栏，我捏紧相机带——正好趁他调灯光这几分钟，把这座泳馆查个底朝天。',
+          voice: 'n2_act2_4',
+          text: '沉重的机房铁门在他身后合上。他刚才藏进 0719 柜子的绝对不是普通游泳装备——连柜门锁舌都因为太仓促没完全扣死。趁他去机房这几分钟，我必须把这座泳馆的异样查清楚！',
         },
       ],
       onDone: () => {
-        roam('趁他还在机房调灯，先去南墙看看泳馆的值班公示栏与安全须知')
+        roam('趁他在机房拉总闸，调查南墙公示栏、救生椅、0719 储物柜与北墙电子钟')
       },
     })
+  }
+
+  function checkReadyForAmbush() {
+    if (read && seenChair && unlocked && seenClock && !ambushTriggered) {
+      triggerPoolAmbush()
+      return true
+    }
+    return false
   }
 
   function readRules() {
@@ -153,25 +431,16 @@ export function nightSwim({
       '原晚班教练「周野」早已离职',
       [
         ...boardLines,
-        '我盯着公示栏那道刺眼的红杠愣住了——如果真正的晚班教练{name:周野}早在 {code:7 月 19 日} 就办结离职，现在只有临时外聘代班……那刚才伏在池边自称「{name:周野}」的男人，{warn:为什么要冒充一个离职教练的名字}？！',
+        '我盯着公示栏那道刺眼的红杠愣住了——如果真正的晚班教练{name:周野}早在 {code:7 月 19 日} 就办结离职，现在只有临时外聘代班……那教了我四天游泳、自称「{name:周野}」的男人，{warn:为什么要冒充一个离职教练}？！',
       ],
-      [['记下异常，去查北墙电子钟和救生椅', () => roam('去看看北墙的电子钟和池边的红漆救生椅')]],
-    )
-  }
-
-  function clock() {
-    seenClock = true
-    sound.speak('n2_spot_clock')
-    inspect(
-      '池北墙  /  红色电子钟',
-      '卡死在 02:17 的跳闸时刻',
       [
-        '高悬的红色 LED 电子钟纹丝不动，数字牢牢停在 {code:02:17}。',
-        '钟底下贴着一张物业电工今天傍晚签字的黄纸检修条：',
-        '! 【B3 泳馆电力检修记录】 夜间配电总闸于 {code:02:17} 异常跳停。因明晨 06:00 起停业整顿，暂不抢修主照明，仅保留水底应急灯。',
-        '难怪 704 那张卡片背面写着「{clue:停电后取}」，而明天早上六点泳馆就要彻底清场——他挑今晚凌晨约我过来，绝不是为了拍什么水下样片！',
+        [
+          '记下异常，继续检查泳馆',
+          () => {
+            if (!checkReadyForAmbush()) roam('去看看池边的红漆救生椅和更衣区 0719 柜')
+          },
+        ],
       ],
-      [back],
     )
   }
 
@@ -186,129 +455,308 @@ export function nightSwim({
       [
         '红漆救生椅的踏板夹缝里，卡着一只一模一样的{clue:红绳金属哨}，下面压着一张被水汽浸得微卷的塑封工作证。',
         '! 【B3 恒温泳馆工作证】 姓名：{name:周野}｜ 岗位：晚班救生教练（工号 014）｜ 背面物业退卡注记：{code:7 月 19 日离职交接}',
-        '证件照上是一个圆脸、戴黑框眼镜的三十多岁中年男人——跟刚才在池边撩我的宽肩野性帅哥，{warn:压根不是同一个人}！',
-        '眼前这个男人，是顶替了离职教练的身份，藏身在地下三层泳馆里！',
+        '证件照上是一个圆脸、戴黑框眼镜的三十多岁中年男人——跟教了我四天游泳的宽肩野性帅哥，{warn:压根不是同一个人}！',
       ],
-      [['收好旧工牌与哨子，去查 0719 储物柜', () => roam('拿到了原教练离职日，去更衣区查 0719 储物柜')]],
+      [
+        [
+          '收好旧工牌，去检查 0719 储物柜',
+          () => {
+            if (!checkReadyForAmbush()) roam('去更衣区看看他刚才仓促合上的 0719 储物柜')
+          },
+        ],
+      ],
       'whistle',
     )
   }
 
-  function openLocker() {
+  function locker() {
     unlocked = true
     record('plan')
     sound.play('unlock')
-    sound.speak('n2_spot_locker')
+    sound.speak('n2_spot_locker_v2')
     const extra = found('key')
-      ? '柜子最里层还有一只带铜锁的小暗盒——我掏出在 704 纸箱里捡到的 {code:0719} 红牌黄铜钥匙一拧，咔哒弹开！里面压着一张{name:许川}笔迹的便签：「{clue:周凛案原始黑账与监控备份已转入泳池 7 号口——老K 若派人清场，先保人}」。原来第一夜的许川和今晚的他，查的竟是同一伙人！'
-      : '柜子底层只剩一只空了的黑色防水袋套，显然最关键的东西，他根本没敢放在容易被清场搜走的更衣柜里。'
+      ? '更让我心头一震的是：柜子最里层有个带铜锁的小暗盒，我拿出 704 纸箱里顺手带在包里的 {code:0719} 红牌黄铜钥匙一插居然开了！里面压着一张{name:许川}笔迹的旧便签：「{clue:地下拳场周凛案监控备份已转入泳池 7 号口——老K 若派人清场，先保人}」。原来五周前的许川，早就暗中帮过他！'
+      : '柜子底层压着一只空了的防水袋空壳，看来他最值钱的保命东西，根本没敢留在明天要被清场的更衣柜里。'
     inspect(
-      '0719 柜  /  私人暗藏物',
-      '前地下拳手「周凛」与 7 号检修口',
+      '更衣区  /  0719 储物柜',
+      '旧拳击缠手绷带与前拳手「周凛」',
       [
-        '密码 {code:1719} 验证通过！柜门弹开，扑面而来一股淡淡的机油与跌打药酒味。里面塞着一卷洗得发白却仍渗着陈旧血渍的{clue:拳击缠手绷带}，以及一张边角磨毛的地下拳馆旧赛程名片——',
-        '! 正面印着他的冷峻侧脸和真名：{name:周凛}。背面急促写着一行钢笔字：「{warn:老K 做局收买裁判下黑手，别回拳馆，立刻藏身}」。',
-        '我脑子里猛地炸开半年前看过的一条夜城社会新闻：地下黑拳场爆出恶性伤人案，拳手{name:周凛}被指在台上失手将对手打成重伤后潜逃——原来根本不是他失手，而是被{who:老K}做局扣了黑锅！',
-        '柜门内侧还用透明胶封着一张防水{clue:泳道结构图}，红笔在{clue:第 6 泳道深水区尽头}圈出数字 {code:7}：「{warn:7 号废弃循环检修口｜池底标记：沉底黑泳镜}」。',
+        '他刚才藏东西太急，柜门锁舌根本没扣死，我轻轻一拉就弹开了！',
+        '里面压着那卷{clue:发旧泛褐、留着半年前干涸暗红印子的拳击缠手绷带}——那是他离开拳场最后一场比赛留下来的旧物，旁边夹着一张地下拳馆旧赛程名片：正面印着他的冷峻侧脸与真名「{name:周凛}」，背面急促写着钢笔字：「{warn:老K 做局收买裁判下黑手，别回拳馆，立刻藏身}」。',
+        '内门还用透明胶封着一张防水{clue:泳道结构图}，红笔在{clue:第 6 泳道深水区尽头}圈出数字 {code:7}：「{warn:7 号废弃循环检修口｜水底定位标记：泳池中段沉底黑泳镜}」。',
         extra,
-        '全串起来了！明早六点清场，他今晚必须把藏在水底的东西取走转移——白天见我拿着 0719 卡片来踩点，他既想试探我的底细，又想借我这个扛相机包拍片的摄影师，掩护他凌晨带东西走出商业中心！',
       ],
-      [['记下水底位置，趁机去第六出发台下潜', () => roam('机房水泵还在轰鸣，趁他没回来，去第六出发台潜下去看看')]],
+      [
+        [
+          '记下水底 7 号口位置，查看北墙电子钟',
+          () => {
+            if (!checkReadyForAmbush()) roam('再去看看北墙高悬的红色电子钟')
+          },
+        ],
+      ],
       'plan',
     )
   }
 
-  function locker() {
-    if (unlocked) return openLocker()
-    const choices = [
+  function clock() {
+    seenClock = true
+    sound.speak('n2_spot_clock')
+    inspect(
+      '池北墙  /  红色电子钟',
+      '卡死在 02:17 的跳闸时刻',
       [
-        '输入四位密码',
-        () => {
-          if (input.value === '1719') return openLocker()
-          sound.play('click')
-          shakeStory?.()
-          tip.textContent =
-            input.value === '0217' || input.value === '0719'
-              ? '不对——看清防忘贴：只要「停电时刻的分钟数」拼上「原教练离职那天的日期」。'
-              : '红灯闪了两下。核对一下北墙电子钟停电的分钟数，以及救生椅旧工牌上的离职日期。'
-          input.select()
+        '高悬的红色 LED 电子钟纹丝不动，牢牢卡在 {code:02:17}。',
+        '钟底下贴着物业电工傍晚签字的黄纸检修条：',
+        '! 【B3 泳馆电力检修记录】 配电总闸于 {code:02:17} 异常跳停。因明晨 06:00 起停业清场，暂不抢修主照明，仅保留水底应急灯。',
+        '明天一早六点这里就要彻底清场——难怪他今晚连夜收拾 0719 柜准备撤离，还必须把藏在水底 7 号口的东西带走！',
+      ],
+      [
+        [
+          '收起手记',
+          () => {
+            if (!checkReadyForAmbush()) roam('把泳馆剩余的几处异常都查清楚')
+          },
+        ],
+      ],
+    )
+  }
+
+  // ================= ACT 2 CLIMAX: PURSUERS BREAK IN (100% LOGICAL DIVISION OF LABOR) =================
+  function triggerPoolAmbush() {
+    ambushTriggered = true
+    sound.tension(0.82)
+    playCinema({
+      portrait: 'zhou.webp',
+      steps: [
+        {
+          bg: 'nightpool.webp',
+          video: 'video/n2-v2-ambush.mp4',
+          fx: 'flash',
+          shake: true,
+          sfx: 'shock',
+          scene: '02:26 · B3 卷帘门遭强撬！',
+          who: '林澈',
+          role: 'me',
+          voice: 'n2_amb_1',
+          text: '刚看完北墙电子钟，B3 入口方向骤然炸响铁门被液压钳撬开的刺耳巨响！十几道刺眼的白光手电穿透走廊雾气，直直切进漆黑的泳馆！',
+        },
+        {
+          who: '岸上打手',
+          role: 'who',
+          voice: 'n2_amb_2',
+          text: '「封死安全出口！老K 说了，明早六点泳馆一清场线索就全暴露了——活要见周凛，死要见那枚 U 盘！每个角落和泳池都给我照仔细了！」',
+        },
+        {
+          sfx: 'step',
+          who: '周凛',
+          role: 'name',
+          voice: 'n2_amb_3_v2',
+          text: '一只滚烫有力的手猛地从立柱阴影里伸出来，一把将我拉进暗处。{name:周凛}眼神冷得像刀，声音压得极低极快：「你已经翻过 0719 柜了吧？听好——外面那帮人拿着我的照片专门抓我，我要是自己跳进深水，他们一围池边我就成了瓮中捉鳖！」',
+        },
+        {
+          who: '周凛',
+          role: 'name',
+          voice: 'n2_amb_4_v2',
+          text: '他死死盯进我眼底，声线哑得发紧：「只有我故意在南侧更衣区现身制造动静，才能把他们主力全引离深水区！他们不认识你——能洗清我半年前冤屈的监控 U 盘和塑封铁证，就封在第六道水底 7 号检修口里。{me:林澈}，这四天练熟的闭气，敢不敢替我潜下去把东西摸出来？我甩开他们马上回深水区接应你！」',
+        },
+        {
+          who: '林澈',
+          role: 'me',
+          voice: 'n2_amb_5_v2',
+          text: '我看着他发红却倔强得要命的眼睛，重重点头！他把红绳哨往我手腕上一绕，反身大步冲向更衣区暗廊故意踹翻一排铁桶——大批手电光立刻朝他追去！现在，趁深水区只剩零星巡逻光柱，我必须亲自潜游过去拿到铁证！',
         },
       ],
-      back,
-    ]
-    inspect(
-      '更衣区  /  0719 储物柜',
-      '电子密码锁',
-      [
-        '一排铁皮柜里，只有标着红字 {code:0719} 的这只换装了电子密码锁。锁沿贴着一张极小的防水防忘条：',
-        '! 【密码记号】 {clue:停电时刻的分钟数（两位） ＋ 原教练离职的日期（两位）}',
-        '如果还没凑齐这两组数字，先去查看北墙电子钟和南墙公示栏 / 救生椅旧工牌。',
-      ],
-      choices,
-    )
-    const input = document.createElement('input')
-    input.id = 'pin'
-    input.inputMode = 'numeric'
-    input.maxLength = 4
-    input.placeholder = '– – – –'
-    input.setAttribute('aria-label', '储物柜密码')
-    input.oninput = () => (input.value = input.value.replace(/\D/g, ''))
-    input.onkeydown = (e) => {
-      if (e.key === 'Enter') $('options').querySelector('[aria-label="输入四位密码"]').click()
-    }
-    const tip = document.createElement('small')
-    tip.setAttribute('role', 'status')
-    $('text').append(input, tip)
+      onDone: () => {
+        start()
+      },
+    })
   }
 
   function start() {
     if (!read || !seenClock || !seenChair || !unlocked) {
       return inspect(
         '第六出发台',
-        '先别急着下水',
+        '先查清楚泳馆异样',
         [
-          '深水区幽蓝昏暗，什么都看不清。贸然下水太危险——先趁他还在机房，把{clue:值班公示栏、电子钟、救生椅和 0719 储物柜}都查清楚再决定。',
+          '深水区漆黑幽蓝。先趁他还在机房，把{clue:值班公示栏、红漆救生椅、0719 储物柜和北墙电子钟}全部查清楚。',
         ],
         [back],
       )
     }
+    if (!ambushTriggered) return triggerPoolAmbush()
+    const maxSec = maxAirSeconds()
     panel(
       'visit',
-      '第六出发台  /  深水区',
-      '机房的门还没开',
+      '潜行入水  /  高危深水挑战',
+      '红光停步屏息，暗影探头换气！',
       [
-        '通道深处传来低沉的循环水泵轰鸣，{name:周凛}还在机房调配电箱，至少还有一两分钟才会回来。',
-        '我把相机包先留在池边暗处，深吸一口气望向泛着冷蓝微光的第六泳道——他冒着暴露风险也要在明早清场前带走的秘密，就沉在这片深水底下。',
-        '! 【潜水提示】 下潜后留意顶部氧气条，可随时点击「上浮换气 ↑」回到岸边；调查水底线索时氧气暂停消耗。',
+        '南侧更衣廊传来剧烈追逐声——{name:周凛}已经替我引开了大部分人，但仍有两名打手守在池边，举着强光手电周期性扫射水面！',
+        '! 【硬核深水潜行规则 · 严禁逃课】',
+        `! 1. 水下禁止自动导航！必须用 {code:WASD / 虚拟摇杆} 亲自游到距离目标 {code:3.4 米内} 才能互动；氧气极限仅 {warn:${maxSec} 秒}，耗尽即窒息溺水！`,
+        '! 2. {warn:🔴 强光扫过水面时：必须立刻松手静止屏息！} 强光下继续划水或强行探头换气，都会瞬间暴露被抓！',
+        '! 3. 只有顶部雷达显示 {clue:🟢 水面暗影} 时，才可按 {code:空格 Space} 或点下方大按钮【↑ 探出水面换气】原地补满氧气！',
       ],
-      [['深吸一口气，潜入第六道深水区', dive], back],
+      [['深吸一口气，从浅水左角潜入池底！', dive], back],
     )
   }
 
+  // ================= ACT 3: MINI-GAME 2 — REAL HARDCORE STEALTH DIVE =================
   function changeDepth(submerged) {
-    clearInterval(ticker)
+    clearDiveControls()
     under = submerged
     document.body.classList.toggle('diving', under)
     sound.environment(under ? 'dive' : 'pool')
-    sound.tension(under ? 0.72 : 0.28)
+    sound.tension(under ? 0.86 : 0.35)
     world.dive(under)
   }
 
-  function oxygen() {
-    $('air').querySelector('meter').value = air
-    $('air').querySelector('b').textContent = Math.ceil(air) + '%'
-    $('air').classList.toggle('low', air < 25)
+  function updateOxygenUI() {
+    const meter = $('air')?.querySelector('meter')
+    const label = $('air')?.querySelector('b')
+    if (meter) meter.value = air
+    if (label) label.textContent = Math.ceil(air) + '%'
+    $('air')?.classList.toggle('low', air < 32)
+    $('diveVignette')?.classList.toggle('air-low', air < 32)
+  }
+
+  function updateBeamUI() {
+    const hud = $('beamHud')
+    const dot = $('beamDot')
+    const label = $('beamLabel')
+    const stateEl = $('beamState')
+    const btn = $('breatheBtn')
+    const vig = $('diveVignette')
+    const expWrap = $('beamExp')
+    const expBar = $('beamExpBar')
+    if (!hud || !dot) return
+    const xPct = (0.5 - 0.46 * Math.cos(beamPhase * Math.PI * 2)) * 100
+    dot.style.left = xPct + '%'
+    const inDanger = xPct >= 33 && xPct <= 67
+    const nearDanger = !inDanger && xPct >= 23 && xPct <= 77
+    beamDanger = inDanger
+    hud.classList.toggle('danger', inDanger)
+    vig?.classList.toggle('beam-danger', inDanger)
+    if (expWrap && expBar) {
+      expWrap.classList.toggle('active', exposure > 2)
+      expBar.style.width = Math.min(100, exposure) + '%'
+    }
+    if (btn) {
+      btn.classList.toggle('danger', inDanger)
+      btn.innerHTML = inDanger
+        ? '⚠️ 强光压顶！静止屏息，切勿移动/探头！'
+        : isPeeking
+          ? '正在探头大口换气……'
+          : '↑ 探出水面换气 <kbd>Space</kbd>'
+    }
+    if (inDanger) {
+      label.textContent =
+        exposure > 18 ? '水花暴露中！立刻松开移动键静止！' : '强光正扫过水面 · 静止屏息别划水！'
+      stateEl.textContent = exposure > 18 ? '暴露 ' + Math.round(exposure) + '%' : '危险！静止'
+    } else if (nearDanger) {
+      label.textContent = '光柱逼近中 · 准备停步屏息'
+      stateEl.textContent = '即将扫过'
+    } else {
+      label.textContent = '水面暗影 · 可全速潜游或按空格换气'
+      stateEl.textContent = '安全'
+    }
+  }
+
+  function diveFail(reason) {
+    clearDiveControls()
+    sound.play('shock')
+    sound.tension(0.95)
+    const titles = {
+      beam: ['强光锁死水面！', '「水面冒头了！抓人！」'],
+      move: ['水下划水暴露！', '「水底有水花和黑影在动！围住第六道！」'],
+      air: ['深水窒息 · 氧气耗尽！', '肺像要炸开，视野彻底发黑……'],
+      pry: ['撬盖超时 · 彻底缺氧！', '生锈铁盖卡死了最后一口气……'],
+    }
+    const msgs = {
+      beam: '我偏偏在强光手电正扫过水面时探出了头！雪白光柱瞬间死死钉在我脸上，岸上立刻炸开打手的怒吼！',
+      move: '强光正压在头顶，我却没能及时停下划水！晃动的水纹和气泡立刻引来了岸上五六道刺眼的手电光柱！',
+      air: '我在深水里憋过了极限，冰冷的池水猛地呛进气管，剧烈挣扎在水面搅出一大片暴露位置的水花！',
+      pry: '生锈的 7 号检修盖实在太紧，撬到一半我彻底耗尽了最后一口气，被迫呛水浮出了水面！',
+    }
+    const [tag, title] = titles[reason] || titles.air
+    panel(
+      'visit',
+      tag,
+      title,
+      [msgs[reason] || msgs.air],
+      [
+        [
+          '咬牙重试深水潜行（牢记：红光静止、绿灯换气）',
+          () => {
+            goggles = false
+            dive()
+          },
+        ],
+        [
+          '彻底暴露，进入结局一《沉底》',
+          () => {
+            finish(0)
+          },
+        ],
+      ],
+    )
+    shakeStory?.()
+  }
+
+  function peekForAir() {
+    if (!under || isPeeking || document.body.dataset.view !== 'room') return
+    if (beamDanger) {
+      diveFail('beam')
+      return
+    }
+    isPeeking = true
+    sound.play('gasp')
+    $('diveVignette')?.classList.add('breathing')
+    updateBeamUI()
+    air = 100
+    updateOxygenUI()
+    $('tips').textContent = '趁暗影探出水面猛吸了一大口气！氧气已恢复 100%。'
+    peekTimer = setTimeout(() => {
+      isPeeking = false
+      $('diveVignette')?.classList.remove('breathing')
+      if (under && beamDanger) {
+        diveFail('beam')
+        return
+      }
+      updateBeamUI()
+    }, 950)
   }
 
   function dive() {
     changeDepth(true)
     sound.play('splash')
+    const maxSec = maxAirSeconds()
     air = 100
-    oxygen()
+    exposure = 0
+    beamPhase = 0.04
+    updateOxygenUI()
+    updateBeamUI()
+
+    const btn = $('breatheBtn')
+    if (btn) btn.onclick = peekForAir
+    diveKeyHandler = (e) => {
+      if (
+        (e.code === 'Space' || e.key === ' ') &&
+        under &&
+        document.body.dataset.view === 'room' &&
+        !document.querySelector('dialog[open]')
+      ) {
+        e.preventDefault()
+        peekForAir()
+      }
+    }
+    window.addEventListener('keydown', diveKeyHandler)
+
     previous = performance.now()
+    let lastHeartbeat = 0
+    let lastWarn = 0
     ticker = setInterval(() => {
       const now = performance.now()
-      const elapsed = Math.min(500, now - previous)
+      const elapsed = Math.min(350, now - previous)
       previous = now
       if (
         document.hidden ||
@@ -316,14 +764,48 @@ export function nightSwim({
         document.querySelector('dialog[open]')
       )
         return
-      air = Math.max(0, air - elapsed / 440)
-      oxygen()
-      if (air <= 0) surface('肺快炸了，我急忙浮出第六道大口换气。')
-    }, 120)
-    roam(goggles ? '顺着黑泳镜拴着的尼龙绳，游向水底 7 号检修口。' : '水底幽蓝昏暗，先找到作为定位标记的沉底黑泳镜。')
+      // 7.6s cycle: tight, rhythmic stealth sweep
+      beamPhase = (beamPhase + elapsed / 7600) % 1
+      if (beamDanger && world.isMoving?.()) {
+        exposure = Math.min(100, exposure + (elapsed / 1300) * 100)
+        if (now - lastWarn > 420) {
+          lastWarn = now
+          sound.play('click')
+        }
+        if (exposure >= 100) {
+          diveFail('move')
+          return
+        }
+      } else {
+        exposure = Math.max(0, exposure - (elapsed / 1800) * 100)
+      }
+      updateBeamUI()
+      if (isPeeking && beamDanger) {
+        diveFail('beam')
+        return
+      }
+      if (!isPeeking) {
+        air = Math.max(0, air - (elapsed / (maxSec * 1000)) * 100)
+        updateOxygenUI()
+        if (air < 34 && now - lastHeartbeat > 780) {
+          lastHeartbeat = now
+          sound.play('heartbeat')
+        }
+        if (air <= 0) {
+          diveFail('air')
+          return
+        }
+      }
+    }, 70)
+
+    roam(
+      goggles
+        ? '沿着池底蓝色尼龙绳游向最深角 7 号口！红光时立刻停手静止，安全时按空格换气！'
+        : '用 WASD / 摇杆亲自游向池底中段的沉底泳镜！红光扫过时必须静止，安全时按空格换气！',
+    )
   }
 
-  function surface(hint = '浮回第六出发台，大口恢复了呼吸。') {
+  function surface(hint = '退回岸边暗处，暂避风头。') {
     changeDepth(false)
     sound.play('gasp')
     roam(hint)
@@ -335,20 +817,99 @@ export function nightSwim({
     sound.play('bubble')
     sound.speak('n2_spot_goggles')
     inspect(
-      '深水池底  /  定位标记',
+      '深水池底  /  中段定位标记',
       '一副沉底的黑泳镜',
       [
-        '池底蓝瓷砖上静静压着一副{clue:黑色泳镜}，镜带绑着一小块铅坠，刚好沉在第六泳道深水区底端。',
-        '镜带内侧刻着极小的数字 {code:0719}，铅坠拴着一根细尼龙绳，笔直指向前方两米处池底那块刻着数字 {code:7} 的金属循环检修盖！',
+        '池底蓝瓷砖上静静压着一副{clue:黑色泳镜}，镜带绑着一小块铅坠，刚好沉在泳池中深水区。',
+        '镜带内侧刻着极小的数字 {code:0719}，铅坠拴着一根拉直的细尼龙绳，沿着池底斜斜指向右前方深水尽头那块刻着数字 {code:7} 的金属循环检修盖！',
+        '! 提示：关闭卡片后氧气与手电扫射立刻继续！如果氧气偏低，记得等顶部变【🟢 安全】立刻按空格探头换一口气，再冲向 7 号口！',
       ],
-      [['顺着尼龙绳游向 7 号检修口', () => roam()]],
+      [['沿着池底尼龙绳游向 7 号检修口', () => roam('找到标记了！沿尼龙绳游向深水右角 7 号口，红光时别动！')]],
       'goggles',
     )
   }
 
+  // ================= MINI-GAME 2B: PRY OPEN RUSTED HATCH 7 UNDERWATER =================
   function seven() {
-    clearInterval(ticker)
-    sound.tension(0.9)
+    clearDiveControls()
+    closeMini()
+    sound.tension(0.94)
+    const overlay = $('miniOverlay')
+    overlay.hidden = false
+    let progress = 0
+    let leftMs = 6200
+    const goalTaps = 7
+    let done = false
+
+    overlay.innerHTML = `
+      <div class="mini-card">
+        <img class="mini-bg" src="/underwater.webp" alt="深水 7 号金属检修口" />
+        <div class="mini-head">
+          <span class="mini-tag">深水 7 号检修口 · 极限闭气撬锁</span>
+          <span class="mini-score" id="pryClock">剩余屏息 6.2s</span>
+        </div>
+        <h2 class="mini-title">生锈铁盖卡死了！快连按撬开取出防水袋！</h2>
+        <p class="mini-desc">检修盖被水压和铁锈卡得死紧！趁最后一口气耗尽前，快速连按 <kbd>Space</kbd> 或连点下方按钮 <strong>7 次</strong> 撬开铁盖！</p>
+        <div class="rhythm-box">
+          <div class="rhythm-track">
+            <div class="rhythm-target" id="pryBar" style="left:0;width:0%;transition:width 0.1s ease;"></div>
+          </div>
+          <div class="rhythm-feedback" id="pryFeed">已撬动 0 / 7 次 · 死死扣住铁盖边缘发力！</div>
+          <div class="mini-actions">
+            <button class="mini-btn accent" id="pryBtn">用力撬开 7 号铁盖！（连按 Space / 点击）</button>
+          </div>
+        </div>
+      </div>
+    `
+
+    const barEl = $('pryBar')
+    const clockEl = $('pryClock')
+    const feedEl = $('pryFeed')
+
+    function tapPry() {
+      if (done) return
+      progress++
+      sound.play(progress >= goalTaps ? 'unlock' : 'click')
+      barEl.style.width = Math.min(100, (progress / goalTaps) * 100) + '%'
+      feedEl.textContent =
+        progress >= goalTaps
+          ? '咔哒一声！生锈铁盖轰然掀开，摸到了双层透明防水袋！'
+          : `已撬动 ${progress} / ${goalTaps} 次 · 铁盖松动了，继续发力！`
+      if (progress >= goalTaps) {
+        done = true
+        closeMini()
+        triggerUnderwaterBreathCinema()
+      }
+    }
+
+    $('pryBtn').onclick = tapPry
+    miniKeyHandler = (e) => {
+      if ((e.code === 'Space' || e.key === ' ') && !e.repeat) {
+        e.preventDefault()
+        tapPry()
+      }
+    }
+    window.addEventListener('keydown', miniKeyHandler)
+
+    let last = performance.now()
+    miniTimer = setInterval(() => {
+      if (done) return
+      const now = performance.now()
+      leftMs = Math.max(0, leftMs - (now - last))
+      last = now
+      clockEl.textContent = '剩余屏息 ' + (leftMs / 1000).toFixed(1) + 's'
+      if (leftMs <= 2200) sound.play('heartbeat')
+      if (leftMs <= 0) {
+        done = true
+        closeMini()
+        diveFail('pry')
+      }
+    }, 100)
+  }
+
+  // ================= UNDERWATER BREATH-SHARING CINEMA =================
+  function triggerUnderwaterBreathCinema() {
+    sound.tension(0.92)
     playCinema({
       portrait: 'zhou.webp',
       steps: [
@@ -359,8 +920,8 @@ export function nightSwim({
           scene: '02:31 · 深水 7 号检修口',
           who: '林澈',
           role: 'me',
-          voice: 'n2_under_1',
-          text: '我刚掀开 7 号金属检修盖、拽出里面那只沉甸甸的双层透明防水袋——里面封着一本{clue:贴着他照片的假护照，以及一枚刻着「0719」的加密金属 U 盘}！',
+          voice: 'n2_under_1_v2',
+          text: '铁盖掀开的一瞬，我一把拽出里面沉甸甸的双层透明防水袋——隔着透明防水层，里面封着一枚刻着「{code:0719}」的加密金属 U 盘、一本假护照，还有三张过塑防水的彩色打印铁证页！',
         },
         {
           fx: 'flash',
@@ -369,134 +930,213 @@ export function nightSwim({
           who: '林澈',
           role: 'me',
           voice: 'n2_under_2',
-          text: '几乎同一秒，池面上方骤然炸响铁门被踹开的巨响！十几道刺眼雪白的强光手电光柱撕裂水面，穿透波光直直扫进深水区——岸上瞬间冲进来一整排穿黑西装的人！',
+          text: '可就在这一秒，岸上发现更衣区的动静是调虎离山！十几道雪白强光猛地回扫第六道深水区，彻底堵死了我的上浮路线！',
         },
         {
           bg: 'n2-breath.jpg',
+          video: 'video/n2-v3-breath.mp4',
           fx: '',
           sfx: 'heartbeat',
-          scene: '02:32 · 池底阴影 · 氧气告急',
+          scene: '02:32 · 池底死角 · 水下渡气',
           who: '林澈',
           role: 'me',
-          voice: 'n2_under_3',
-          text: '没等我反应过来，一条滚烫有力的手臂猛地从背后揽住我的腰，将我死死拖进池壁死角！我肺里的空气瞬间见底，呛出一串气泡，眼前发黑——',
+          voice: 'n2_under_3_v2',
+          text: '刚才撬盖耗尽了最后一口气，我呛出一串气泡、眼前开始发黑——千钧一发之际，甩开追兵折返池边的{name:周凛}无声扎进深水，滚烫有力的手臂从背后猛地揽住我的腰，将我死死拖进池壁阴影死角！',
         },
         {
           sfx: 'bubble',
           who: '林澈',
           role: 'me',
           voice: 'n2_under_4',
-          text: '眼前这个男人瞳孔一沉，滚烫的手掌直接扣住我的后颈，低头狠狠贴上我微张的唇瓣！带着泳池微凉与他惊人热度的空气顺着唇缝渡了过来，我的心跳在耳膜里轰鸣得震耳欲聋，耳根在水下瞬间烧透！',
+          text: '他瞳孔一沉，滚烫宽厚的手掌直接扣住我的后颈，低头狠狠贴上我微张的唇瓣！带着泳池微凉与他惊人热度的空气顺着唇缝渡了过来，我的心跳在耳膜里轰鸣得震耳欲聋，耳根在水下瞬间烧透！',
         },
         {
-          who: '周野',
+          who: '周凛',
           role: 'name',
-          voice: 'n2_under_5',
-          text: '趁强光扫向浅水区，他托着我的腰贴着池壁死角极轻地浮出半张脸换气，沙哑的气音几乎擦着我湿透的耳廓：「嘘……别出声，岸上那帮人不是保安。把防水袋给我——现在跟我装作不认识，兴许还能保住你。」',
+          voice: 'n2_under_5_v2',
+          text: '趁强光移开半米，他托着我贴着死角瓷砖浮出半张脸喘气，湿热的气音擦过我发烫的耳廓：「撑住了小狗……你真替我拿出来了。U 盘里是原始监控原片，我怕水下不方便读，在防水袋夹层里早就压了三张塑封打印铁证——趁现在借着池底微光看一眼，看清再决定帮不帮我。」',
         },
       ],
-      onDone: () => {
-        poolPatience = 2
-        poolConfront(0)
-      },
+      onDone: () => openUsbViewer(),
     })
   }
 
-  const poolRounds = [
-    {
-      tag: '池壁死角  /  逼问真相 (1/2)',
-      title: '你根本不是周野',
-      voice: 'n2_lie_1',
-      rebuttalVoice: 'n2_reb_1',
-      lie: '? {name:假周野}压低嗓音：「别问了林摄影师，{warn:我就是这儿看场子的周野}，欠了点赌债被债主找上门而已。把袋子给我，我一个人把他们引走！」',
-      prompt: '出示你搜集到的铁证，撕破他的假身份：',
-      valid: ['whistle'],
-      rebuttal: [
-        '> {me:林澈}贴着瓷砖咬字极轻：「别装了！值班公示栏和救生椅夹缝里的旧工牌我都看见了——真{name:周野} {code:7 月 19 日} 就离职了，证件照是个圆脸中年大叔！你根本不是他！」',
-        '水面微光映出他陡然发沉的眉眼。他喉结滚了滚，终于哑声认了：「……眼神真毒。行，我叫{name:周凛}。半年前被人逼得走投无路，才顶了离职教练的身份躲在 B3。」',
-      ],
-    },
-    {
-      tag: '池壁死角  /  逼问真相 (2/2)',
-      title: '为什么偏偏今晚约我？',
-      voice: 'n2_lie_2',
-      rebuttalVoice: 'n2_reb_2',
-      lie: '? {name:周凛}盯着我怀里的防水袋：「算你聪明。{warn:今晚约你包场真就是见色起意，跟他们没关系}。袋子里只有我的假护照，给我，我马上从检修梯走！」',
-      prompt: '戳穿他 0719 柜里的秘密、以及老K 团伙追杀的真正原因：',
-      valid: ['plan'],
-      rebuttal: [
-        '> {me:林澈}攥紧防水袋里的金属 U 盘：「少糊弄我！0719 柜里染血的缠手绷带和旧名片我都翻到了——半年前地下拳场伤人案，你是被{who:老K}做局栽赃的！白天你看见我手里的 0719 卡片，既想试探我，又想借明早清场前让我背相机包掩护你带出这份黑账 U 盘！岸上那些人是冲着灭口来的！」',
-        '他盯着我亮得惊人的眼睛，忽然低低叹了口气，滚烫的指腹极轻地擦过我湿漉漉的脸颊：「小狗怎么聪明得要命……本来想离开夜城前，哪怕借着试探的由头，也跟你正经约最后一次会。」',
-      ],
-    },
-  ]
+  // ================= MINI-GAME 3: 3-PART FULL-SCREEN FLASHBACK MOVIE THEATER =================
+  function openUsbViewer() {
+    closeMini()
+    sound.tension(0.76)
+    const overlay = $('miniOverlay')
+    overlay.classList.add('theater-mode')
+    overlay.hidden = false
+    const seen = new Set()
+    let currentIdx = 0
 
-  let poolPatience = 2
-  function poolConfront(roundIdx, warnMsg = '') {
-    stopPoolCrisis()
-    const r = poolRounds[roundIdx]
-    const ev = [
-      ['whistle', '出示【值班公示栏 & 救生椅真周野旧工牌（7 月 19 日离职）】'],
-      ['plan', '出示【0719 柜染血缠手绷带、周凛名片 & 池底老K 黑账 U 盘】'],
-      ['goggles', '出示【池底沉底黑泳镜】'],
-    ]
-    const choices = ev.map(([id, labelText]) => [
-      labelText,
-      () => {
-        if (r.valid.includes(id)) {
-          sound.play('unlock')
-          sound.speak(r.rebuttalVoice)
-          if (roundIdx === 0) {
-            panel('visit', '假面撕开', '他叫周凛', r.rebuttal, [
-              ['继续追问他隐瞒的真相', () => poolConfront(1)],
-            ])
-          } else {
-            sound.play('shock')
-            panel('visit', '手电逼近第六道！', '只剩二十五秒！', r.rebuttal, [
-              ['水上手电扫过来了！（进入 25 秒水下抉择）', startPoolCrisis],
-            ])
-          }
-        } else {
-          poolPatience--
-          sound.play('shock')
-          if (poolPatience <= 0) {
-            sound.speak('n2_fail_0')
-            panel(
-              'visit',
-              '水花暴露  /  手电锁死',
-              '「第六道水里有动静！」',
-              [
-                '争执带起一圈明显的水花，岸上一道刺眼的强光手电瞬间定格在我们头顶！',
-                '> {name:周凛}脸色一变，一把将我往池壁后推：「糟糕，暴露了——」',
-              ],
-              [['继续', () => finish(0)]],
-            )
-            shakeStory?.()
-            return
-          }
-          poolConfront(roundIdx, '这条线索没切中要害！岸上脚步越来越近（剩余容错 ' + poolPatience + '/2）')
-          shakeStory?.()
-        }
+    const clips = [
+      {
+        tab: '01 · 逼打假拳被拒',
+        rec: 'FLASHBACK 01 / 03 · 半年前 · 地下拳馆休息室 · 赛前 20 分钟',
+        title: '一 · 拒打假拳',
+        tagline: '幕后庄家「老K」甩钱逼周凛第二回合放水认输，被当场推回拒绝',
+        video: '/video/n2-fb1-fix.mp4',
+        poster: '/nightpool.webp',
+        cctv: false,
+        voice: 'n2_usb_1',
+        sub: '周凛原本是夜城地下拳场连胜的拳手。半年前重头赛前二十分钟，幕后庄家老K在暗网重注压他输，甩出厚厚现金逼他在第二回合假装倒地放水——周凛冷脸推回钞票、勒紧缠手绷带，断了老K几百万的地下黑盘财路。',
       },
-    ])
-    panel('visit', r.tag, r.title, [r.lie, r.prompt], choices)
-    const hud = document.createElement('div')
-    hud.className = 'confront-hud'
-    const left = document.createElement('span')
-    left.textContent = warnMsg || '水下对峙 ' + (roundIdx + 1) + ' / 2　·　岸上黑衣人正在巡查'
-    if (warnMsg) left.style.color = '#ff8489'
-    const pips = document.createElement('div')
-    pips.className = 'pips'
-    for (let i = 0; i < 2; i++) {
-      const dot = document.createElement('i')
-      if (i >= poolPatience) dot.className = 'lost'
-      pips.append(dot)
+      {
+        tab: '02 · 买通裁判 · 水瓶下药',
+        rec: 'CAM-04 · 02:17 · 地下拳馆后台走廊监控原片',
+        title: '二 · 买通裁判 · 暗算栽赃',
+        tagline: '老K心腹塞现金买通裁判、暗中给对手水瓶下药，赛后再下黑手扣锅给周凛',
+        video: '/video/n2-fb2-frame.mp4',
+        poster: '/n2-evidence.jpg',
+        cctv: true,
+        voice: 'n2_usb_2',
+        sub: '看这段后台监控就全明白了！赛前十分钟，老K心腹拿厚信封现金买通当值裁判，另一名黑衣同伙偷偷给周凛对手的水瓶下药；赛后更在无外人的后台通道对对手补下重手致其重伤，再买通证词把「拳台致人重伤」的黑锅全扣到了周凛头上！',
+      },
+      {
+        tab: '03 · 拷盘逃亡 · 躲藏 B3',
+        rec: 'FLASHBACK 03 / 03 · 次日凌晨 · 警方协查与黑帮灭口令',
+        title: '三 · 拷走铁证 · 逃入地下三层',
+        tagline: '警方通缉、老K派人灭口；周凛拔走后台监控 U 盘，冒雨藏身 B3 老泳馆半年',
+        video: '/video/n2-fb3-escape.mp4',
+        poster: '/n2-end0.jpg',
+        cctv: false,
+        voice: 'n2_usb_3',
+        sub: '第二天警方发了协查通报；而老K发现这段后台监控和赌盘黑账被周凛逃跑前拷进了这枚 U 盘，立刻下令满城追杀灭口。周凛冒雨逃出拳馆，顶替 7 月 19 日离职的原教练周野躲进 B3 泳馆，把 U 盘封进水底 7 号检修口——直到今晚清场前，老K终于摸到了这里！',
+      },
+    ]
+
+    overlay.innerHTML = `
+      <div class="fb-theater" id="fbTheater">
+        <video class="fb-video" id="fbVideo" playsinline muted preload="auto"></video>
+        <div class="fb-fx"></div>
+        <div class="fb-top">
+          <div class="fb-bars" id="fbBars"></div>
+          <div class="fb-meta-row">
+            <span class="fb-rec"><i></i><span id="fbRecText"></span></span>
+            <button class="mini-btn secondary" id="fbPeekBtn" style="padding:6px 14px;font-size:12.5px;">纯享视频</button>
+          </div>
+        </div>
+        <div class="fb-bottom">
+          <div class="fb-banner">
+            <strong id="fbTitle"></strong>
+            <em id="fbTagline"></em>
+          </div>
+          <div class="fb-sub">
+            <p id="fbSubText"></p>
+            <div class="fb-controls">
+              <span class="fb-hint" id="fbHint">播放完毕自动衔接下一段，也可随时点击顶部切换重看</span>
+              <div class="fb-btns">
+                <button class="mini-btn secondary" id="fbReplayBtn" style="padding:9px 14px;font-size:13px;">重播本段</button>
+                <button class="mini-btn accent" id="fbNextBtn" style="padding:9px 18px;font-size:13.5px;"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `
+
+    const theater = $('fbTheater')
+    const vid = $('fbVideo')
+    const barsEl = $('fbBars')
+    const recEl = $('fbRecText')
+    const titleEl = $('fbTitle')
+    const tagEl = $('fbTagline')
+    const subEl = $('fbSubText')
+    const nextBtn = $('fbNextBtn')
+    const peekBtn = $('fbPeekBtn')
+    const replayBtn = $('fbReplayBtn')
+
+    const fills = []
+    const segBtns = []
+    clips.forEach((c, i) => {
+      const b = document.createElement('button')
+      b.className = 'fb-seg'
+      b.innerHTML = `<span>${c.tab}</span><div class="fb-seg-track"><div class="fb-seg-fill"></div></div>`
+      b.onclick = () => {
+        sound.play('click')
+        playClip(i)
+      }
+      barsEl.append(b)
+      segBtns.push(b)
+      fills.push(b.querySelector('.fb-seg-fill'))
+    })
+
+    function finishTheater() {
+      sound.play('shock')
+      sound.stopVoice()
+      closeMini()
+      startPoolCrisis()
     }
-    hud.append(left, pips)
-    $('text').prepend(hud)
-    if (!warnMsg && r.voice) sound.speak(r.voice)
+
+    function playClip(idx) {
+      currentIdx = idx
+      seen.add(idx)
+      const c = clips[idx]
+      theater.classList.toggle('cctv', c.cctv)
+      recEl.textContent = c.rec
+      titleEl.textContent = c.title
+      tagEl.textContent = c.tagline
+      subEl.textContent = c.sub
+      segBtns.forEach((b, i) => {
+        b.classList.toggle('active', i === idx)
+        b.classList.toggle('done', i < idx)
+        if (i < idx) fills[i].style.width = '100%'
+        else if (i > idx) fills[i].style.width = '0%'
+      })
+      nextBtn.textContent =
+        idx < clips.length - 1 ? `下一段：${clips[idx + 1].tab} ›` : '真相大白！进入 25 秒生死抉择 →'
+      vid.poster = c.poster
+      vid.src = c.video
+      vid.muted = true
+      vid.loop = false
+      vid.currentTime = 0
+      vid.play().catch(() => {})
+      sound.speak(c.voice)
+    }
+
+    vid.ontimeupdate = () => {
+      if (!vid.duration || !fills[currentIdx]) return
+      const pct = Math.min(100, (vid.currentTime / vid.duration) * 100)
+      fills[currentIdx].style.width = pct + '%'
+    }
+    vid.onended = () => {
+      if (currentIdx < clips.length - 1) {
+        playClip(currentIdx + 1)
+      } else {
+        // Loop last clip gently while waiting for player to click into crisis
+        vid.currentTime = 0
+        vid.play().catch(() => {})
+      }
+    }
+
+    replayBtn.onclick = () => {
+      sound.play('click')
+      playClip(currentIdx)
+    }
+    nextBtn.onclick = () => {
+      sound.play('click')
+      if (currentIdx < clips.length - 1) playClip(currentIdx + 1)
+      else finishTheater()
+    }
+    peekBtn.onclick = (e) => {
+      e.stopPropagation()
+      const hiding = theater.classList.toggle('peek')
+      peekBtn.textContent = hiding ? '显示字幕' : '纯享视频'
+    }
+    theater.onclick = (e) => {
+      if (e.target.closest('button')) return
+      if (theater.classList.contains('peek')) {
+        theater.classList.remove('peek')
+        peekBtn.textContent = '纯享视频'
+      }
+    }
+
+    playClip(0)
   }
 
+  // ================= 25s CRISIS & 3 CINEMA ENDINGS =================
   function startPoolCrisis() {
     stopPoolCrisis()
     sound.tension(0.96)
@@ -509,20 +1149,20 @@ export function nightSwim({
       '水下生死 25 秒  /  强光扫射',
       '手电光柱正压向第六道！',
       [
-        '水面之上，厚重的皮鞋声停在第六道出发台边，雪白的光柱像刀一样切进深水，离我们的藏身死角只剩不到三米！',
+        '借着幽蓝水光扫完防水袋里的塑封铁证，我彻底明白了——{name:周凛}从头到尾都是替{who:老K}背黑锅的受害者！水面之上，厚重的皮鞋声已经停在第六道出发台边，雪白的光柱像刀一样切进深水！',
         '> {name:周凛}紧贴着我湿透的后背，沙哑的气音擦过我发烫的耳根：「{me:林澈}，选一个——要么拉紧我，趁光移开潜去尽头检修梯一起冲出去；要么你现在甩开我喊人，把一切推到我头上。」',
         '屏息极限正在逼近，我必须在 25 秒内做出决断：',
       ],
       [
         [
-          '把防水袋死死塞进贴身防水袋，紧扣住他的手腕潜向检修梯一起逃！',
+          '把防水袋死死塞进贴身防水袋，紧扣住他的手腕一起潜向尽头检修梯逃生！',
           () => {
             stopPoolCrisis()
             finish(1)
           },
         ],
         [
-          '不帮他藏假护照！趁手电移开潜回浅水区拉响消防手动警报，逼退打手让警方接管！',
+          '趁光柱移开潜回浅水区拉响全馆联动消防警报！逼退打手，把 U 盘铁证亲手交给警方帮他翻案！',
           () => {
             stopPoolCrisis()
             finish(2)
@@ -600,16 +1240,16 @@ export function nightSwim({
           who: '周凛',
           role: 'name',
           voice: 'n2_e0_2',
-          text: '他嘴角磕出一道血丝，却仍冷冽地抬头盯着领头的西装男：「账本 U 盘在我身上，这摄影师是今晚来借场地拍片的外人，放他走！」',
+          text: '他嘴角磕出一道血丝，却仍冷冽地抬头盯着领头的西装男：「账本 U 盘在我身上，这摄影师只是来报游泳课的学员，放他走！」',
         },
         {
           who: '西装头目',
           role: 'who',
           voice: 'n2_e0_3',
-          text: '西装男缓缓踱步过来，强光直直打在我发白的脸上：「外人？带着 0719 体验卡踩点、又从 7 号口摸出防水袋的，不正是这位小摄影师吗？老K 说了，B3 今晚见了光的人，一个都别留活口。」',
+          text: '西装男缓缓踱步过来，强光直直打在我发白的脸上：「普通学员？带着 0719 体验卡、又替你从 7 号口摸出防水袋的，不正是这位小摄影师吗？老K 说了，B3 今晚见了光的人，一个都别留活口。」',
           choices: [
             {
-              label: '咬牙死死盯着他：「我已经把照片和定位同步到云端了！」',
+              label: '咬牙死死盯着他：「我已经把证据照片同步到云端了！」',
               branch: [
                 {
                   who: '西装头目',
@@ -620,7 +1260,7 @@ export function nightSwim({
               ],
             },
             {
-              label: '伸手攥住周凛滴水的衣角：「对不起，是我太冲动连累了你……」',
+              label: '伸手攥住周凛滴水的衣角：「对不起，是我没躲好连累了你……」',
               branch: [
                 {
                   who: '周凛',
@@ -677,6 +1317,7 @@ export function nightSwim({
         },
         {
           bg: 'n2-end1.jpg',
+          video: 'video/n2-v4-end1.mp4',
           fx: '',
           tension: 0.32,
           scene: '02:48 · 昏暗瓷砖暗角',
@@ -728,7 +1369,7 @@ export function nightSwim({
               ],
             },
             {
-              label: '抬头认真望着他：「U 盘里能洗清你的冤屈吗？以后别再躲在地下三层了。」',
+              label: '抬头认真望着他：「U 盘里的后台监控足够洗清你的冤屈了，以后别再躲在地下三层了。」',
               branch: [
                 {
                   who: '周凛',
@@ -760,7 +1401,7 @@ export function nightSwim({
           who: '周凛',
           role: 'name',
           voice: 'n2_e1_4',
-          text: '「记好了，林摄影师——以后约会，叫我{name:周凛}。顺便提醒你，{who:老K}在夜城的暗线不止 704 和 B3 泳馆，接下来别一个人往地下车库那种地方钻。至于今晚这笔包场费……你打算拿几顿早饭抵？」',
+          text: '「记好了，林摄影师——以后约会，叫我{name:周凛}。顺便提醒你，{who:老K}在夜城的暗线不止 704 和 B3 泳馆，接下来别一个人往地下车库那种地方钻。至于这四节私教课的尾款……你打算拿几顿早饭抵？」',
         },
       ],
     },
@@ -781,6 +1422,7 @@ export function nightSwim({
         },
         {
           bg: 'n2-end3-alarm.jpg',
+          video: 'video/n2-v5-alarm.mp4',
           fx: 'siren',
           shake: true,
           sfx: 'shock',
@@ -796,7 +1438,7 @@ export function nightSwim({
           who: '林澈',
           role: 'me',
           voice: 'n2_e2_1b',
-          text: '闪烁的红光与水雾里，湿透的{name:周凛}从深水区翻身上岸。他不仅没怪罪我，反而几步冲过来，把那枚装着{who:老K}黑拳账本与原始监控的加密 U 盘，连同自己脖子上的红绳金属哨，一起重重按进了我掌心。',
+          text: '闪烁的红光与水雾里，湿透的{name:周凛}从深水区翻身上岸。他不仅没怪罪我，反而几步冲过来，把那枚装着{who:老K}黑拳账本与后台暗算监控的加密 U 盘，连同自己脖子上的红绳金属哨，一起重重按进了我掌心。',
         },
         {
           who: '周凛',
@@ -819,10 +1461,10 @@ export function nightSwim({
           who: '林澈',
           role: 'me',
           voice: 'n2_e2_3',
-          text: '警车两分钟后接管了地下三层。那枚 U 盘里的铁证让带队刑警如获至宝——当我试探问起「{name:周凛}」时，警官说若黑拳做局属实，这份备份足以洗清他的冤屈。',
+          text: '警车两分钟后接管了地下三层。那枚 U 盘里的后台监控与赔率铁证让带队刑警如获至宝——警官明确告诉我，既然黑拳做局暗算属实，这份原片足以洗清{name:周凛}的冤屈。',
           choices: [
             {
-              label: '「警官，从 704 到 B3 泳馆，这个叫老K 的地下团伙……后面还牵扯多大？」',
+              label: '「警官，从五周前的 704 到今晚的 B3 泳馆，老K 团伙背后还牵扯多大？」',
               branch: [
                 {
                   who: '刑警队长',
@@ -865,7 +1507,8 @@ export function nightSwim({
 
   function finish(index) {
     stopPoolCrisis()
-    clearInterval(ticker)
+    closeMini()
+    clearDiveControls()
     changeDepth(false)
     record('ending2' + index)
     const data = endingScripts[index]
@@ -884,15 +1527,15 @@ export function nightSwim({
           },
           true,
         ],
+        ['重看半年前栽赃案三段回忆短片', () => openUsbViewer()],
         [
-          '重玩池壁死角逼问',
+          '重玩硬核躲手电潜行',
           () => {
-            poolPatience = 2
-            changeDepth(true)
-            poolConfront(0)
+            goggles = false
+            dive()
           },
         ],
-        ['上岸补查线索', () => surface()],
+        ['重玩第一幕换气节奏课', () => openBreathLesson()],
         ['前往第三夜 · 请勿同时回头', next],
         ['返回封面', home],
       ],
@@ -901,19 +1544,21 @@ export function nightSwim({
 
   function notes() {
     const lines = [
-      '我是{me:林澈}，顺着 704 翻出的「0719 泳馆卡」来 B3 踩点，被自称晚班教练的{name:周野}约来凌晨包场夜泳。',
+      '我是{me:林澈}，距 704 暴雨夜已过五周。为接水下广告单，我拿 0719 老卡来 B3 泳馆报了四晚私教闭气课。',
     ]
+    if (breathTier === 2) lines.push('【技能已掌握】水中换气训练完美达标，深水闭气上限 19 秒。')
+    else if (breathTier === 1) lines.push('【技能已掌握】水中换气训练合格，深水闭气上限 16.5 秒。')
     if (read) lines.push('值班公示栏里原教练周野被红笔划掉，物业通知写明他已于 {code:7 月 19 日} 离职，明晨 06:00 清场。')
-    if (seenClock) lines.push('北墙电子钟停在 {code:02:17}，检修条写明凌晨总闸异常跳停。')
     if (seenChair)
       lines.push(
-        '救生椅夹缝藏着真周野的旧工牌（圆脸中年大叔，{code:7 月 19 日}离职）——眼前男人是冒名顶替的假货。',
+        '救生椅夹缝藏着真周野的旧工牌（圆脸中年大叔，{code:7 月 19 日}离职）——教我游泳的帅哥是冒名顶替的。',
       )
     if (unlocked)
       lines.push(
-        '密码 {code:1719} 打开了 0719 柜：里面是染血拳击缠手绷带、前拳手「{name:周凛}」旧名片，以及指向池底 {code:7 号检修口} 的泳道图。',
+        '0719 储物柜藏着半年前干涸发褐的旧拳击缠手绷带、前拳手「{name:周凛}」旧名片，以及指向池底 {code:7 号检修口} 的泳道图。',
       )
-    if (goggles) lines.push('水底黑泳镜绑着尼龙绳，笔直指向前方池底的 7 号检修盖。')
+    if (seenClock) lines.push('北墙电子钟卡死在 {code:02:17}，检修条写明凌晨总闸跳停、明晨六点清场。')
+    if (goggles) lines.push('水底中段黑泳镜绑着尼龙绳，斜直指向深水右角的 7 号检修盖。')
     inspect('林澈  /  调查手记', '第二夜 · 夜泳', lines, [
       ['继续调查', () => roam()],
       ['打开档案馆', openArchive],
@@ -931,8 +1576,9 @@ export function nightSwim({
     },
     stop() {
       stopPoolCrisis()
+      closeMini()
+      clearDiveControls()
       stopCinema?.()
-      clearInterval(ticker)
       document.body.classList.remove('diving')
       sound.environment('pool')
       sound.stopVoice()

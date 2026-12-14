@@ -157,7 +157,23 @@ function stopCinema() {
   clearTimeout(typeTimer)
   typeTimer = null
   sound.stopVoice()
-  $('vnStage').onclick = null
+  const videoEl = $('vnVideo')
+  if (videoEl) {
+    videoEl.pause()
+    videoEl.classList.remove('active', 'darkened', 'blur-end')
+    videoEl.removeAttribute('src')
+    videoEl.load()
+  }
+  const stage = $('vnStage')
+  if (stage) {
+    stage.onclick = null
+    stage.classList.remove('has-video', 'peek-video')
+  }
+  const peekEl = $('vnPeek')
+  if (peekEl) {
+    peekEl.onclick = null
+    peekEl.textContent = '纯享画面'
+  }
   $('vnBox').onclick = null
   $('vnBox').onkeydown = null
   $('vnChoices').replaceChildren()
@@ -987,8 +1003,11 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   let typing = false
   let completeType = null
   let currentBg = ''
+  let currentVideo = ''
   const stage = $('vnStage')
   const bgEl = $('vnBg')
+  const videoEl = $('vnVideo')
+  const peekEl = $('vnPeek')
   const fxEl = $('vnFx')
   const boxEl = $('vnBox')
   const portraitEl = $('vnPortrait')
@@ -1001,7 +1020,28 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
 
   boxEl.hidden = false
   bgEl.classList.remove('darkened', 'blur-end')
+  videoEl?.classList.remove('active', 'darkened', 'blur-end')
+  stage.classList.remove('has-video', 'peek-video')
   cardEl.classList.remove('open')
+  if (peekEl) {
+    peekEl.textContent = '纯享画面'
+    peekEl.onclick = (e) => {
+      e.stopPropagation()
+      const hiding = stage.classList.toggle('peek-video')
+      peekEl.textContent = hiding ? '显示字幕' : '纯享画面'
+    }
+  }
+
+  function clearVideo() {
+    if (!videoEl || !currentVideo) return
+    currentVideo = ''
+    videoEl.pause()
+    videoEl.classList.remove('active', 'darkened', 'blur-end')
+    videoEl.removeAttribute('src')
+    videoEl.load()
+    stage.classList.remove('has-video', 'peek-video')
+    if (peekEl) peekEl.textContent = '纯享画面'
+  }
 
   function showCard() {
     if (onDone) {
@@ -1010,7 +1050,9 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     }
     boxEl.hidden = true
     choicesEl.replaceChildren()
+    stage.classList.remove('has-video', 'peek-video')
     bgEl.classList.add('blur-end')
+    videoEl?.classList.add('blur-end')
     $('vnEndTag').textContent = tag
     $('vnEndTitle').textContent = title
     $('vnEndSub').textContent = subtitle
@@ -1057,7 +1099,22 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
       currentBg = step.bg
       bgEl.src = '/' + step.bg.replace(/^\/+/, '')
     }
+    if (step.video) {
+      if (videoEl && step.video !== currentVideo) {
+        currentVideo = step.video
+        videoEl.src = '/' + step.video.replace(/^\/+/, '')
+        videoEl.muted = true
+        videoEl.loop = step.videoLoop !== false
+        videoEl.currentTime = 0
+        videoEl.classList.add('active')
+        stage.classList.add('has-video')
+        videoEl.play().catch(() => {})
+      }
+    } else if (step.bg || step.darkBg) {
+      clearVideo()
+    }
     bgEl.classList.toggle('darkened', Boolean(step.darkBg))
+    videoEl?.classList.toggle('darkened', Boolean(step.darkBg))
     fxEl.className = step.fx ? 'fx-' + step.fx : ''
     if (step.shake) {
       stage.classList.remove('shake')
@@ -1146,7 +1203,12 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   }
 
   $('vnStage').onclick = (e) => {
-    if (e.target.closest('#vnChoices, #vnCard, button')) return
+    if (e.target.closest('#vnChoices, #vnCard, #vnPeek, button')) return
+    if (stage.classList.contains('peek-video')) {
+      stage.classList.remove('peek-video')
+      if (peekEl) peekEl.textContent = '纯享画面'
+      return
+    }
     advance()
   }
   boxEl.onclick = (e) => {
@@ -1640,7 +1702,13 @@ addEventListener('hashchange', () => {
 })
 $('start').onclick = start
 $('invitation').onclick = start
-$('task').onclick = () => world.walk(currentChapter ? currentChapter.target() : night1Target()[1])
+$('task').onclick = () => {
+  if (document.body.classList.contains('diving')) {
+    $('tips').textContent = '水下潜行禁止自动导航！请用 WASD / 摇杆亲自游向目标，红光时屏息静止，安全时按空格换气。'
+    return
+  }
+  world.walk(currentChapter ? currentChapter.target() : night1Target()[1])
+}
 $('mobile').onclick = () =>
   chat([], [
     ['查看调查手记', night1Notes],

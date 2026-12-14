@@ -77,11 +77,21 @@
         </div>
         <div class="scan-track"><div class="scan-fill" id="scanBar"></div></div>
       </div>
+      <div id="diveVignette" aria-hidden="true"></div>
       <div id="air">
         <span>剩余氧气</span
         ><meter min="0" max="100" low="25" high="45" optimum="100" value="100"></meter><b></b>
       </div>
-      <button id="surface">上浮换气 ↑</button>
+      <div id="beamHud" aria-live="polite">
+        <div class="beam-row">
+          <span id="beamLabel">水面暗影 · 可安全探头换气</span>
+          <strong id="beamState">安全</strong>
+        </div>
+        <div class="beam-track"><div id="beamDot"></div><div class="beam-zone"></div></div>
+        <div class="beam-exp" id="beamExp"><i id="beamExpBar"></i></div>
+      </div>
+      <button id="breatheBtn">↑ 探出水面换气 <kbd>Space</kbd></button>
+      <button id="surface">退回池边</button>
       <button id="notes"><i data-lucide="notebook-text"></i> 调查手记</button>
       <div id="tips"></div>
     </div>
@@ -109,7 +119,9 @@
     </div>
     <section id="vnStage" aria-label="终幕演出">
       <img id="vnBg" src="/night.webp" alt="" />
+      <video id="vnVideo" playsinline muted loop preload="auto"></video>
       <div id="vnFx"></div>
+      <button id="vnPeek" type="button" aria-label="切换纯享视频">纯享画面</button>
       <div id="vnChoices"></div>
       <div id="vnBox" role="button" tabindex="0" aria-label="点击推进对话">
         <img id="vnPortrait" src="" alt="" hidden />
@@ -129,6 +141,7 @@
         <div id="vnEndActions"></div>
       </div>
     </section>
+    <section id="miniOverlay" aria-label="互动小游戏" hidden></section>
     <nav id="tools">
       <button id="files" aria-label="夜城档案馆"><i data-lucide="folder-open"></i> 档案馆</button>
       <button id="home" title="返回封面" aria-label="返回封面"><i data-lucide="house"></i></button>
