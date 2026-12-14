@@ -70,6 +70,13 @@
       <button id="mobile">
         <i data-lucide="smartphone"></i><span>许川<small class="dist">12 m</small></span>
       </button>
+      <div id="scanner" aria-live="polite">
+        <div class="scan-head">
+          <span>附近蓝牙设备 · XC-704</span>
+          <strong id="scanVal">弱信号 · 18%</strong>
+        </div>
+        <div class="scan-track"><div class="scan-fill" id="scanBar"></div></div>
+      </div>
       <div id="air">
         <span>剩余氧气</span
         ><meter min="0" max="100" low="25" high="45" optimum="100" value="100"></meter><b></b>
@@ -100,6 +107,28 @@
       </section>
       <div id="visitor"></div>
     </div>
+    <section id="vnStage" aria-label="终幕演出">
+      <img id="vnBg" src="/night.webp" alt="" />
+      <div id="vnFx"></div>
+      <div id="vnChoices"></div>
+      <div id="vnBox" role="button" tabindex="0" aria-label="点击推进对话">
+        <img id="vnPortrait" src="" alt="" hidden />
+        <div class="vn-body">
+          <div class="vn-meta">
+            <span id="vnSpeaker"></span>
+            <span id="vnSceneTag"></span>
+          </div>
+          <p id="vnLine"></p>
+          <div id="vnNext">点击继续 ▾</div>
+        </div>
+      </div>
+      <div id="vnCard">
+        <span id="vnEndTag"></span>
+        <h2 id="vnEndTitle"></h2>
+        <p id="vnEndSub"></p>
+        <div id="vnEndActions"></div>
+      </div>
+    </section>
     <nav id="tools">
       <button id="files" aria-label="夜城档案馆"><i data-lucide="folder-open"></i> 档案馆</button>
       <button id="home" title="返回封面" aria-label="返回封面"><i data-lucide="house"></i></button>

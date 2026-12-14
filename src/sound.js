@@ -13,6 +13,8 @@ let poolBus
 let diveBus
 let hallEcho
 let surfaceFilter
+let speech
+let speaking = false
 
 function gain(level, output) {
   const node = context.createGain()
@@ -216,9 +218,52 @@ function start() {
   if (context.state !== 'running') return context.resume()
 }
 
+function masterLevel() {
+  if (muted) return 0
+  return speaking ? 0.36 : 0.9
+}
+
+function syncMaster(tau = 0.08) {
+  if (master && context) master.gain.setTargetAtTime(masterLevel(), context.currentTime, tau)
+}
+
 function mute(value) {
   muted = !!value
-  if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, context.currentTime, 0.015)
+  syncMaster(0.015)
+  if (speech) {
+    speech.muted = muted
+    if (muted) stopVoice()
+  }
+}
+
+function stopVoice() {
+  if (speech) {
+    speech.onended = speech.onerror = null
+    speech.pause()
+    speech.currentTime = 0
+  }
+  if (speaking) {
+    speaking = false
+    syncMaster(0.18)
+  }
+}
+
+function speak(id) {
+  stopVoice()
+  if (!id || muted) return
+  if (!speech) speech = new Audio()
+  speech.muted = muted
+  speech.volume = 0.96
+  speech.src = '/voice/' + id + '.mp3'
+  speaking = true
+  syncMaster(0.12)
+  const finish = () => {
+    speaking = false
+    syncMaster(0.25)
+  }
+  speech.onended = finish
+  speech.onerror = finish
+  speech.play().catch(finish)
 }
 
 function tension(value) {
@@ -371,4 +416,4 @@ function play(name) {
   }
 }
 
-export const sound = { start, mute, tension, play, environment }
+export const sound = { start, mute, tension, play, environment, speak, stopVoice }

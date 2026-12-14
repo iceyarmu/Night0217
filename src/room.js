@@ -367,8 +367,8 @@ export function buildRoom(scene) {
   lcd.fillStyle = '#95d2e5'
   lcd.fillRect(10, 200, 236, 83)
   lcd.fillStyle = '#091320'
-  lcd.font = '25px sans-serif'
-  lcd.fillText('男朋友 · 林澈', 128, 249)
+  lcd.font = '24px sans-serif'
+  lcd.fillText('加密短信 · 3条未读', 128, 249)
   const screenMap = new T.CanvasTexture(screen)
   screenMap.colorSpace = T.SRGBColorSpace
   box(iron, -1.81, 0.931, 4.91, 0.138, 0.25, 0.02).rotation.x = 0.32
