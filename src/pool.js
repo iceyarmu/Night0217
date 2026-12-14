@@ -249,35 +249,69 @@ export function buildPool(scene) {
     glow(x, 2.69, -14.88, 2.6, 1.2, 0x34ffc2, 0.28)
   }
 
-  // Safety notice, lockers, and the unoccupied lifeguard stand.
+  // Safety notice & duty roster board, lockers, and the unoccupied lifeguard stand.
   const board = painted(640, 822, (ctx) => {
-    ctx.fillStyle = '#aac6cf'
+    ctx.fillStyle = '#c5d6dc'
     ctx.fillRect(0, 0, 640, 822)
     ctx.fillStyle = '#142f3c'
-    ctx.fillRect(10, 10, 620, 134)
-    ctx.font = 'bold 54px sans-serif'
-    ctx.fillStyle = '#e1f0f3'
-    ctx.fillText('夜间泳池使用须知', 100, 96)
+    ctx.fillRect(10, 10, 620, 118)
+    ctx.font = 'bold 42px sans-serif'
+    ctx.fillStyle = '#e6f3f6'
+    ctx.fillText('B3 泳馆安全须知与值班公示', 48, 84)
     const rules = [
-      '本池仅设六条泳道。',
-      '凌晨一点后，严禁进入第七道。',
-      '夜间无救生员，请勿回应哨声。',
-      '水下有人向你挥手，请立即上岸。',
+      '本池共设六条泳道，凌晨闭馆清场。',
+      '非工作人员严禁进入深水机房检修区。',
+      '逾期失物统一暂存至 0719 储物柜。',
     ]
     rules.forEach((rule, i) => {
-      const y = 220 + i * 110
+      const y = 188 + i * 86
       ctx.fillStyle = '#294359'
-      ctx.font = 'bold 34px monospace'
+      ctx.font = 'bold 30px monospace'
       ctx.fillText('0' + (i + 1), 36, y)
       ctx.fillStyle = '#13253a'
-      ctx.font = '33px sans-serif'
-      ctx.fillText(rule, 102, y, 500)
-      ctx.fillRect(36, y + 32, 568, 2)
+      ctx.font = '30px sans-serif'
+      ctx.fillText(rule, 96, y, 508)
+      ctx.fillRect(36, y + 26, 568, 2)
     })
-    ctx.rotate(-0.1)
-    ctx.fillStyle = '#9c2331'
-    ctx.font = 'bold 89px STXingkai, KaiTi, serif'
-    ctx.fillText('周野已离职', 35, 760)
+    // Duty roster box
+    ctx.fillStyle = '#e7eff2'
+    ctx.fillRect(32, 434, 576, 174)
+    ctx.strokeStyle = '#335469'
+    ctx.lineWidth = 3
+    ctx.strokeRect(32, 434, 576, 174)
+    ctx.fillStyle = '#142f3c'
+    ctx.font = 'bold 30px sans-serif'
+    ctx.fillText('晚班救生教练值班公示栏', 54, 480)
+    ctx.fillStyle = '#485d6b'
+    ctx.font = '30px sans-serif'
+    ctx.fillText('原晚班教练：周野（工号 014）', 54, 534)
+    // Red strikethrough line on resigned coach
+    ctx.strokeStyle = '#a82632'
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.moveTo(50, 524)
+    ctx.lineTo(485, 524)
+    ctx.stroke()
+    ctx.fillStyle = '#183749'
+    ctx.font = 'bold 28px sans-serif'
+    ctx.fillText('当前值守：临时外聘代班', 54, 584)
+    // Yellow taped property memo
+    ctx.save()
+    ctx.translate(42, 628)
+    ctx.rotate(-0.025)
+    ctx.fillStyle = '#e9dfa9'
+    ctx.fillRect(0, 0, 556, 152)
+    ctx.strokeStyle = '#9c8c4c'
+    ctx.lineWidth = 2
+    ctx.strokeRect(0, 0, 556, 152)
+    ctx.fillStyle = '#8b1f29'
+    ctx.font = 'bold 28px sans-serif'
+    ctx.fillText('【物业人事与停业通知】', 22, 44)
+    ctx.fillStyle = '#242118'
+    ctx.font = '26px sans-serif'
+    ctx.fillText('原教练周野已于 7 月 19 日办结离职。', 22, 90)
+    ctx.fillText('本馆明晨 06:00 起停业整顿清场！', 22, 130)
+    ctx.restore()
   })
   box(iron, -5, 1.55, 14.93, 1.35, 1.72, 0.15)
   plane(new T.MeshBasicMaterial({ map: board }), -5, 1.55, 14.85, 1.28, 1.65, Math.PI)

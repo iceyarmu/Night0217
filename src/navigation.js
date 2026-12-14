@@ -24,7 +24,7 @@ export const apartment = {
 
 export const deck = {
   spots: {
-    rules: { name: '使用须知', at: [-5, 1.55, 14.85], stand: [-5, 13.37] },
+    rules: { name: '值班公示与须知', at: [-5, 1.55, 14.85], stand: [-5, 13.37] },
     locker: { name: '0719 柜', at: [8.4, 1.45, 10], stand: [7.07, 10] },
     chair: { name: '救生椅', at: [-7, 1.95, 3], stand: [-7, 5.18] },
     clock: { name: '电子钟', at: [0, 4, -14.85], stand: [0, -11.72] },

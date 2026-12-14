@@ -249,7 +249,7 @@ function buttons(container, choices) {
     container.append(button)
   }
 }
-const autoNames = /(林澈|阿澈|许川|周野|江述|沈川|陆沉|顾言|陈屿|江临)/g
+const autoNames = /(林澈|阿澈|许川|周野|周凛|江述|沈川|陆沉|顾言|陈屿|江临)/g
 function appendPlain(parent, text) {
   let cursor = 0
   for (const match of text.matchAll(autoNames)) {
@@ -428,6 +428,9 @@ async function start() {
       panel,
       inspect,
       home,
+      playCinema,
+      stopCinema,
+      shakeStory,
       next: () => {
         home()
         select(3)
@@ -975,7 +978,7 @@ function startCrisis() {
   }, 100)
 }
 
-function playCinema({ tag, title, subtitle, steps, actions, onDone }) {
+function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) {
   stopCrisis()
   stopCinema()
   view('cinema')
@@ -1068,12 +1071,16 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone }) {
     speakerEl.textContent = step.who || ''
     if (step.role) speakerEl.dataset.role = step.role
     else delete speakerEl.dataset.role
-    if (step.role === 'me') {
+    if (step.portrait) {
+      portraitEl.src = '/' + step.portrait.replace(/^\/+/, '')
+      portraitEl.dataset.role = step.role || 'name'
+      portraitEl.hidden = false
+    } else if (step.role === 'me') {
       portraitEl.src = '/linche.jpg'
       portraitEl.dataset.role = 'me'
       portraitEl.hidden = false
     } else if (step.role === 'name') {
-      portraitEl.src = '/visitor.webp'
+      portraitEl.src = portrait ? '/' + portrait.replace(/^\/+/, '') : '/visitor.webp'
       portraitEl.dataset.role = 'name'
       portraitEl.hidden = false
     } else {
