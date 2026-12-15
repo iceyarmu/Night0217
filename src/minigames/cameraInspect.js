@@ -36,7 +36,7 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
         </header>
 
         <div class="ci-stage" id="ciStage">
-          <img class="ci-base" id="ciBase" src="/n1r-snap-wound.jpg" alt="刚才抓拍的照片" draggable="false" />
+          <img class="ci-base" id="ciBase" src="n1r-snap-wound.jpg" alt="刚才抓拍的照片" draggable="false" />
           <div class="ci-lens" id="ciLens" aria-hidden="true">
             <div class="ci-lens-bg" id="ciLensBg"></div>
             <svg class="ci-ring-svg" viewBox="0 0 100 100">
@@ -74,7 +74,7 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
     const noteEl = overlay.querySelector('#ciNote')
     const nextBtn = overlay.querySelector('#ciNext')
 
-    lensBg.style.backgroundImage = 'url(/n1r-snap-wound.jpg)'
+    lensBg.style.backgroundImage = 'url(n1r-snap-wound.jpg)'
 
     function updateFilter() {
       evVal.textContent = '+' + ev.toFixed(1)
@@ -159,9 +159,9 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
         </header>
 
         <div class="ci-compare" id="ciCompare">
-          <img class="ci-cmp-img" src="/city.webp" alt="704 窗外雨夜霓虹" draggable="false" />
+          <img class="ci-cmp-img" src="city.webp" alt="704 窗外雨夜霓虹" draggable="false" />
           <div class="ci-cmp-top" id="ciCmpTop" style="clip-path: inset(0 ${100 - compareRatio}% 0 0)">
-            <img class="ci-cmp-img" src="/night.webp" alt="C. 的交友主页黑T背影照" draggable="false" />
+            <img class="ci-cmp-img" src="night.webp" alt="C. 的交友主页黑T背影照" draggable="false" />
           </div>
           <div class="ci-divider" id="ciDivider" style="left:${compareRatio}%">
             <i>⇄</i>

@@ -46,7 +46,7 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
 
   overlay.innerHTML = `
     <div class="dd-stage" id="ddStage">
-      <img class="dd-bg" src="/n1-ep-door.jpg" alt="熄灯后的 704 门后" />
+      <img class="dd-bg" src="n1-ep-door.jpg" alt="熄灯后的 704 门后" />
       <div class="dd-vignette" id="ddVig"></div>
 
       <div class="dd-handle-box" id="ddHandleBox" aria-hidden="true">

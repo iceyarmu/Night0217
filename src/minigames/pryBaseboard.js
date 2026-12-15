@@ -23,7 +23,7 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
       </header>
 
       <div class="pry-stage" id="pryStage">
-        <img class="pry-reveal" src="/n1r-knife-floorboard.jpg" alt="衣柜底板下的夹层" />
+        <img class="pry-reveal" src="n1r-knife-floorboard.jpg" alt="衣柜底板下的夹层" />
         <div class="pry-cover" id="pryCover">
           <div class="pry-wood-grain"></div>
           <div class="pry-crack-glow"></div>

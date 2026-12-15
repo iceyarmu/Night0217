@@ -19,7 +19,7 @@ export function frostedWindow(reveal, { mode = 'mirror' } = {}) {
     under.clearRect(0, 0, w, h)
     if (mode === 'mirror') {
       const bg = new Image()
-      bg.src = '/n1r-bath-blood.jpg'
+      bg.src = 'n1r-bath-blood.jpg'
       bg.onload = () => {
         under.drawImage(bg, 0, 0, w, h)
       }

@@ -182,7 +182,7 @@ export function runCrackedPhone({
 
           <div class="cp-video-card">
             <div class="cp-vid-head"><span>附件 · 0719_暗房原片.mp4（12 秒）</span><em>可随时点播</em></div>
-            <video id="cpRawVid" playsinline muted loop controls preload="metadata" poster="/n1-backstory.jpg" src="/video/n1-v2-tape.mp4"></video>
+            <video id="cpRawVid" playsinline muted loop controls preload="metadata" poster="n1-backstory.jpg" src="video/n1-v2-tape.mp4"></video>
           </div>
         </div>
 

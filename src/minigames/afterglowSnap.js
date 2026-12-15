@@ -6,7 +6,7 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
   const SHOTS = [
     {
       idx: 0,
-      img: '/n1r-afterglow.jpg',
+      img: 'n1r-afterglow.jpg',
       tag: '第 1 / 2 张 · 背影与红光',
       poseWait: '他正偏头看窗外雨景……盯紧对焦游标',
       poseReady: '他回头看镜头了！游标进绿区时立刻按快门！',
@@ -20,7 +20,7 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
     },
     {
       idx: 1,
-      img: '/n1r-snap-wound.jpg',
+      img: 'n1r-snap-wound.jpg',
       tag: '第 2 / 2 张 · 他转身挡镜头',
       poseWait: '他突然转身抬手来抢相机——焦点晃得很快！',
       poseReady: '就在这一瞬！游标掠过中线时按下快门！',

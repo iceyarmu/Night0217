@@ -400,7 +400,7 @@ function message(item, side = '') {
   row.className = 'msg-row' + (finalSide ? ' ' + finalSide : '')
   const av = new Image()
   av.className = 'msg-av'
-  av.src = finalSide === 'me' ? '/linche.jpg' : '/avatar.webp'
+  av.src = finalSide === 'me' ? 'linche.jpg' : 'avatar.webp'
   av.alt = finalSide === 'me' ? '林澈' : 'C.'
   const line = document.createElement('div')
   line.className = 'bubble ' + finalSide
@@ -687,7 +687,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     const step = queue[index]
     if (step.bg && step.bg !== currentBg) {
       currentBg = step.bg
-      bgEl.src = '/' + step.bg.replace(/^\/+/, '')
+      bgEl.src = step.bg.replace(/^\/+/, '')
     }
     bgEl.classList.remove(
       'cam-zoom-in',
@@ -703,7 +703,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     }
     if (insertEl) {
       if (step.insert) {
-        insertEl.innerHTML = `${step.insert.img ? `<img src="/${step.insert.img.replace(/^\/+/, '')}" alt="" />` : ''}<div class="vn-ins-body"><em>${step.insert.tag || ''}</em><strong>${step.insert.title || ''}</strong><p>${step.insert.body || ''}</p></div>`
+        insertEl.innerHTML = `${step.insert.img ? `<img src="${step.insert.img.replace(/^\/+/, '')}" alt="" />` : ''}<div class="vn-ins-body"><em>${step.insert.tag || ''}</em><strong>${step.insert.title || ''}</strong><p>${step.insert.body || ''}</p></div>`
         insertEl.hidden = false
       } else {
         insertEl.hidden = true
@@ -713,7 +713,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     if (step.video) {
       if (videoEl && step.video !== currentVideo) {
         currentVideo = step.video
-        videoEl.src = '/' + step.video.replace(/^\/+/, '')
+        videoEl.src = step.video.replace(/^\/+/, '')
         videoEl.muted = true
         videoEl.loop = step.videoLoop !== false
         videoEl.currentTime = 0
@@ -749,15 +749,15 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     if (step.role) speakerEl.dataset.role = step.role
     else delete speakerEl.dataset.role
     if (step.portrait) {
-      portraitEl.src = '/' + step.portrait.replace(/^\/+/, '')
+      portraitEl.src = step.portrait.replace(/^\/+/, '')
       portraitEl.dataset.role = step.role || 'name'
       portraitEl.hidden = false
     } else if (step.role === 'me') {
-      portraitEl.src = '/linche.jpg'
+      portraitEl.src = 'linche.jpg'
       portraitEl.dataset.role = 'me'
       portraitEl.hidden = false
     } else if (step.role === 'name') {
-      portraitEl.src = portrait ? '/' + portrait.replace(/^\/+/, '') : '/n1r-afterglow.jpg'
+      portraitEl.src = portrait ? portrait.replace(/^\/+/, '') : 'n1r-afterglow.jpg'
       portraitEl.dataset.role = 'name'
       portraitEl.hidden = false
     } else {
