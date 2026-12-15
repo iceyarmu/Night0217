@@ -37,7 +37,7 @@ export function night1({
     unlockedPhone: false,
     askedAct: false,
     askedWound: false,
-    clockTime: '23:18',
+    clockTime: '01:15',
     clockLabel: '兰庭公寓 704 · 雨夜',
     clockUrgent: false,
   }
@@ -77,7 +77,7 @@ export function night1({
     const tensions = { afterglow: 0.08, investigate: 0.36, phone: 0.62, door: 0.88 }
     sound.tension(tensions[stage] ?? 0.2)
     if (stage === 'investigate') {
-      state.clockTime = '00:45'
+      state.clockTime = '01:48'
       state.clockLabel = '兰庭公寓 704 · 人走后的冷房间'
       state.clockUrgent = false
     } else if (stage === 'door') {
@@ -95,7 +95,7 @@ export function night1({
     closeMini()
     stopCinema()
     $('messages').replaceChildren()
-    setPhoneTime('23:18')
+    setPhoneTime('01:15')
     distance('300 m')
     setStage('afterglow')
 
@@ -108,7 +108,7 @@ export function night1({
           fx: 'dark',
           sfx: 'lighter',
           tension: 0.05,
-          scene: '23:18 · 兰庭公寓 704',
+          scene: '01:15 · 兰庭公寓 704',
           who: '林澈',
           role: 'me',
           text: '窗外暴雨拍着玻璃。黑暗里“咔哒”一声，金属打火机弹开，又合上，没点火。',
@@ -117,7 +117,7 @@ export function night1({
           bg: 'n1r-afterglow.jpg',
           cam: 'zoom-out',
           tension: 0.06,
-          scene: '23:18 · 事后卧室',
+          scene: '01:15 · 事后卧室',
           who: '林澈',
           role: 'me',
           text: '卧室只开了一盏暖暗床头灯。对面楼的红霓虹透进窗帘缝，切在凌乱的深灰床单上。',
@@ -151,7 +151,7 @@ export function night1({
           bg: 'n1r-afterglow.jpg',
           who: '林澈',
           role: 'me',
-          text: '聊了不到半小时，他问我一个人住吗。我脑子一热，把楼栋发了过去。',
+          text: '聊了不到半小时，他问我一个人住吗。我脑子一热，把地址发了过去。',
         },
         {
           bg: 'n1r-afterglow.jpg',
@@ -272,7 +272,7 @@ export function night1({
           cam: 'zoom-in',
           sfx: 'heartbeat',
           tension: 0.14,
-          scene: '23:25 · 卧室床边',
+          scene: '01:22 · 卧室床边',
           who: '林澈',
           role: 'me',
           text: '他顺势压过来，单手撑在我枕头边，整个人罩着我。嘴角还带笑，眼神却沉了一下。',
@@ -289,7 +289,7 @@ export function night1({
           darkBg: true,
           cam: 'zoom-out',
           tension: 0.18,
-          scene: '23:32 · 浴室水声',
+          scene: '01:28 · 浴室水声',
           who: '林澈',
           role: 'me',
           text: '他起身进了浴室。门没关严，没两秒就听见“哒”一声干脆的开关响，热水直接落了下来。',
@@ -329,7 +329,7 @@ export function night1({
           fx: 'dark',
           sfx: 'click',
           tension: 0.32,
-          scene: '23:50 · 十五分钟后',
+          scene: '01:42 · 十五分钟后',
           who: '林澈',
           role: 'me',
           text: '折腾了大半宿，我迷迷糊糊差点睡着。浴室水声早停了，卧室一片死寂。',
@@ -348,13 +348,13 @@ export function night1({
           cam: 'zoom-in',
           who: '林澈',
           role: 'me',
-          text: '我猛地睁开眼。卧室灯关着，许川已经穿回那件黑T站在衣柜边。',
+          text: '我猛地睁开眼。卧室灯关着，许川已经穿回黑T，正从衣柜边直起身。',
         },
         {
           bg: 'n1r-wardrobe-crouch.jpg',
           who: '林澈',
           role: 'me',
-          text: '「……你蹲那儿干嘛？」',
+          text: '「……穿好衣服了？站衣柜边干嘛？」',
         },
         {
           bg: 'n1r-wardrobe-crouch.jpg',
@@ -411,7 +411,7 @@ export function night1({
           darkBg: true,
           sfx: 'cabinet',
           tension: 0.34,
-          scene: '00:45 · 人走之后',
+          scene: '01:48 · 人走之后',
           who: '林澈',
           role: 'me',
           text: '防盗门“砰”地合上。走廊声控灯灭了。刚才那点热乎气散得一干二净，屋里安静得发毛。',
@@ -464,7 +464,7 @@ export function night1({
           [
             '水雾散开。冷白灯底下，白色瓷砖背光缝里蹭着几道淡红水痕。',
             '洗手台下沿干着两滴暗红的血。这不是我的血。',
-            '他刚才冲澡的时候，伤口裂开了。他急着擦过，却漏了这个死角。',
+            '刚才抓拍到的那块防水贴底下，八成是冲澡时裂开了。他急着擦过，却漏了这个死角。',
           ],
           [['压下心跳，回卧室继续看', checkAct2Complete]],
           'n1r-bath-blood.jpg',
@@ -520,7 +520,7 @@ export function night1({
         '带血纱布与黑折刀',
         [
           '松动的底板下面塞着一团发硬的带血纱布，和一把合起来的黑色折叠刀。',
-          '刀柄刻纹里卡着干透的血痂，刀背还有一个小小的豁口。',
+          '刀柄刻纹里卡着干透的血痂，刀背还有个小豁口。纱布底下似乎还压着什么黑东西，我吓得没敢伸手去翻。',
         ],
         [['返回卧室', () => room()]],
         'n1r-knife-floorboard.jpg',
@@ -551,7 +551,7 @@ export function night1({
           cam: 'zoom-in',
           sfx: 'heartbeat',
           tension: 0.56,
-          scene: '02:15 · 兰庭公寓 704',
+          scene: '02:14 · 兰庭公寓 704',
           who: '林澈',
           role: 'me',
           text: '我整个人僵在原地，手背瞬间起了鸡皮疙瘩。',
@@ -567,7 +567,7 @@ export function night1({
           cam: 'closeup',
           who: '林澈',
           role: 'me',
-          text: '半小时前，那个满身纹身、带着新刀伤的男人，就睡在我床上。',
+          text: '半小时前，那个满身纹身、带着新刀伤的男人，还睡在我床上。',
         },
         {
           bg: 'night.webp',
@@ -627,7 +627,7 @@ export function night1({
         [
           ...replyLine,
           {
-            text: '704 衣柜底板别碰，等我上来。',
+            text: '衣柜底板下的东西别碰，等我上来。',
             recall: true,
             recallMs: 4200,
             sender: 'C.',
@@ -640,15 +640,15 @@ export function night1({
           { text: '除了我。', typingMs: 620 },
           {
             side: 'os',
-            text: '我从没告诉过他我住 704。他果然知道衣柜底板下面是什么……等等，什么叫“谁敲门都别开”？',
+            text: '他真在找衣柜底板下的东西！我根本没提过底板，他自己说漏嘴了……等等，什么叫“谁敲门都别开”？',
           },
           {
             side: 'timeskip',
-            text: '嗡——嗡—— 衣柜底板深处，突然传来一阵低闷的手机震动！',
+            text: '嗡——嗡—— 衣柜底板里，那团带血纱布下面压着的黑东西，突然震起来了！',
             sfx: 'buzz',
           },
         ],
-        [['伸手掀开带血纱布，摸出底下震动的旧手机 →', () => openCrackedPhone(false)]],
+        [['咬牙掀开带血纱布，摸出底下震动的旧手机 →', () => openCrackedPhone(false)]],
         { immediateChoices: true },
       )
     }
@@ -658,11 +658,11 @@ export function night1({
         { side: 'timeskip', text: '凌晨 02:17 · 暴雨' },
         { text: '睡了吗？', typingMs: 700 },
         {
-          text: '刚到楼下摸口袋，表好像落你床头了。',
+          text: '刚发现表好像落你床头了。',
           typingMs: 950,
           onShow: () => distance('35 m'),
         },
-        { text: '雨太大，开个门，让我上去拿一下？', typingMs: 850 },
+        { text: '我正好折回你楼下了，雨太大，开个门让我上去拿一下？', typingMs: 850 },
         {
           side: 'os',
           text: '放屁。他今晚根本没戴表。他现在就在我楼下。',
@@ -1080,7 +1080,7 @@ export function night1({
           scene: '02:33 · 门缝十厘米',
           who: '林澈',
           role: 'me',
-          text: '三分钟后，红蓝警灯穿过雨幕映亮窗帘。许川从消防拐角绕了回来，站在十厘米的防盗链外看我。',
+          text: '三分钟后，红蓝警灯穿过雨幕映亮窗帘。听到警笛由远及近，我扣着防盗链把门拉开十厘米的缝——许川正站在门缝外看我。',
         },
         {
           bg: 'n1-chain-door.jpg',

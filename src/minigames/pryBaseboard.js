@@ -118,7 +118,7 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
           coverEl.classList.add('opened')
           titleEl.textContent = '底板彻底掀开了——夹层里是一团发硬的带血纱布，和一把黑色折叠刀。'
           tipEl.className = 'pry-alert'
-          tipEl.textContent = '刀柄缝里卡着干透的血痂，刀背还有一个小豁口。这里出过血案。'
+          tipEl.textContent = '刀柄缝里卡着干透的血痂，刀背还有个小豁口。纱布底下似乎还压着黑东西，你没敢伸手去碰。'
           btn.classList.remove('holding')
           btn.classList.add('ready')
           btn.textContent = '僵在原地，手背发凉 →'

@@ -57,7 +57,7 @@ export function runCrackedPhone({
       <div class="cp-device reboot" id="cpDev">
         <div class="cp-crack" aria-hidden="true"></div>
         <div class="cp-status">
-          <span>无 SIM 卡 · 仅紧急呼叫</span>
+          <span>4G · 信号 1 格 · 静音</span>
           <span>02:22 · 电量 11%</span>
         </div>
 
