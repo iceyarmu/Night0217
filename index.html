@@ -7,8 +7,6 @@
     <title>附近的人 · 第一夜｜夜城异闻录</title>
     <link rel="icon" href="/avatar.webp" />
     <link rel="preload" href="/night.webp" as="image" />
-    <link rel="stylesheet" href="/src/style.css" />
-    <link rel="stylesheet" href="/src/series.css" />
   </head>
   <body data-view="cover" data-chapter="1">
     <canvas id="world"></canvas>
@@ -77,6 +75,11 @@
         </div>
         <div class="scan-track"><div class="scan-fill" id="scanBar"></div></div>
       </div>
+      <div id="n1Threat" aria-live="polite" hidden>
+        <span class="th-dot"></span>
+        <span id="n1ClockLabel">凌晨时间 · 距 02:30 死限</span>
+        <strong id="n1ThreatClock">02:17</strong>
+      </div>
       <div id="diveVignette" aria-hidden="true"></div>
       <div id="air">
         <span>剩余氧气</span
@@ -98,7 +101,7 @@
     <div id="layer">
       <section id="phone">
         <div class="status">
-          02:17 <i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i>
+          <span id="phoneTime">02:17</span> <i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i>
         </div>
         <div class="contact">
           <img src="/avatar.webp" alt="" />
@@ -122,6 +125,7 @@
       <video id="vnVideo" playsinline muted loop preload="auto"></video>
       <div id="vnFx"></div>
       <button id="vnPeek" type="button" aria-label="切换纯享视频">纯享画面</button>
+      <div id="vnInsert" hidden></div>
       <div id="vnChoices"></div>
       <div id="vnBox" role="button" tabindex="0" aria-label="点击推进对话">
         <img id="vnPortrait" src="" alt="" hidden />

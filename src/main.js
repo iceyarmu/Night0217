@@ -1,3 +1,5 @@
+import './style.css'
+import './series.css'
 import {
   createIcons,
   Volume2,
@@ -25,6 +27,12 @@ import { nights, label, background } from './chapters.js'
 import { sound } from './sound.js'
 import { explore } from './explore.js'
 import { frostedWindow } from './window.js'
+import { runPhotoAlign } from './minigames/photoAlign.js'
+import { runCrackedPhone } from './minigames/crackedPhone.js'
+import { runPeepholeDuel } from './minigames/peepholeDuel.js'
+import { runDarkDoorHold } from './minigames/darkDoorHold.js'
+import { runPhotoboothSnap } from './minigames/photoboothSnap.js'
+import { runRoomDuel } from './minigames/roomDuel.js'
 
 const $ = (id) => document.getElementById(id)
 const icons = {
@@ -148,7 +156,73 @@ function coverRain() {
 }
 coverRain()
 
-let world, state, delay, tipTimer, lastMeter, currentChapter, crisisTimer, typeTimer, lastPing = 0
+let world,
+  state,
+  delay,
+  tipTimer,
+  lastMeter,
+  currentChapter,
+  crisisTimer,
+  typeTimer,
+  n1MiniTimer,
+  n1MiniCleanup = null,
+  prevScanMeters = null,
+  chatTimers = [],
+  lastPing = 0
+function clearChatTimers() {
+  chatTimers.forEach((t) => clearTimeout(t))
+  chatTimers = []
+}
+function closeNight1Mini() {
+  clearInterval(n1MiniTimer)
+  n1MiniTimer = null
+  if (n1MiniCleanup) {
+    const fn = n1MiniCleanup
+    n1MiniCleanup = null
+    fn()
+  }
+  const el = $('miniOverlay')
+  if (el) {
+    el.querySelectorAll('video').forEach((v) => {
+      v.pause()
+      v.removeAttribute('src')
+      v.load()
+    })
+    el.className = ''
+    el.hidden = true
+    el.replaceChildren()
+  }
+}
+function stopThreatClock() {
+  const el = $('n1Threat')
+  if (el) {
+    el.hidden = true
+    el.classList.remove('urgent')
+  }
+}
+function setStoryClock(timeStr, labelText, urgent = false) {
+  if (!state) return
+  state.clockTime = timeStr
+  state.clockLabel = labelText
+  state.clockUrgent = urgent
+  renderThreatClock()
+}
+function renderThreatClock() {
+  const el = $('n1Threat')
+  const clk = $('n1ThreatClock')
+  const lbl = $('n1ClockLabel')
+  if (!el || !clk) return
+  const active =
+    !currentChapter &&
+    state &&
+    (state.stage === 'locate' || state.stage === 'door') &&
+    document.body.dataset.view === 'room'
+  el.hidden = !active
+  if (!active) return
+  clk.textContent = state.clockTime || '02:20'
+  if (lbl) lbl.textContent = state.clockLabel || '凌晨时间 · 距 02:30 死限'
+  el.classList.toggle('urgent', Boolean(state.clockUrgent))
+}
 function stopCrisis() {
   clearInterval(crisisTimer)
   crisisTimer = null
@@ -174,22 +248,27 @@ function stopCinema() {
     peekEl.onclick = null
     peekEl.textContent = '纯享画面'
   }
+  const insEl = $('vnInsert')
+  if (insEl) {
+    insEl.hidden = true
+    insEl.replaceChildren()
+  }
+  const bgEl = $('vnBg')
+  if (bgEl) bgEl.className = ''
   $('vnBox').onclick = null
   $('vnBox').onkeydown = null
   $('vnChoices').replaceChildren()
   $('vnCard').classList.remove('open')
 }
 function night1Target() {
-  if (!state || state.stage === 'window') return ['查看落地窗', 'window']
+  if (!state || state.stage === 'window') return ['用 WASD / 摇杆走到落地窗前查看', 'window']
   if (state.stage === 'locate') {
-    if (!state.opened) return ['循着蓝牙信号 XC-704 搜查卧室', 'closet']
+    if (!state.opened) return ['循着蓝牙信号 XC-704 亲自搜寻卧室', 'closet']
     if (!state.unlockedPhone) {
-      if (!state.photo) return ['搜查书桌相框寻找线索', 'desk']
-      if (!state.card && !state.box) return ['搜查床头旧书或杂物纸箱', 'bed']
-      return ['解锁衣柜里的加密旧手机', 'closet']
+      return ['搜查卧室拼出 4 位密码（B3 柜末两位 ＋ 房号末两位）', null]
     }
   }
-  return ['查看猫眼门外的人', 'door']
+  return ['走到入户门前，透过猫眼对峙许川', 'door']
 }
 function updateScanner(meters) {
   const box = $('scanner')
@@ -200,14 +279,18 @@ function updateScanner(meters) {
   bar.style.width = strength + '%'
   const hot = strength >= 78
   box.classList.toggle('hot', hot)
+  let trend = ''
+  if (prevScanMeters !== null && Math.abs(meters - prevScanMeters) > 0.03) {
+    trend = meters < prevScanMeters ? ' ↗ 靠近中' : ' ↘ 偏离了'
+  }
+  prevScanMeters = meters
   val.textContent =
-    (strength >= 88 ? '强信号锁定' : hot ? '信号逼近' : strength >= 45 ? '中信号' : '弱信号') +
-    ' · ' +
-    strength +
-    '%'
+    (strength >= 84
+      ? '📶 强信号锁定！就在身旁'
+      : (hot ? '信号逼近' : strength >= 45 ? '中信号' : '弱信号') + ' · ' + strength + '%' + trend)
   const now = performance.now()
-  const interval = strength >= 88 ? 420 : hot ? 720 : 1400
-  if (strength >= 55 && now - lastPing > interval) {
+  const interval = strength >= 84 ? 320 : hot ? 600 : 1250
+  if (strength >= 48 && now - lastPing > interval) {
     lastPing = now
     sound.play('click')
   }
@@ -217,6 +300,7 @@ function view(screen) {
   if (screen !== 'ending') document.body.classList.remove('has-ending-cg')
   if (currentChapter) {
     document.body.classList.remove('scanning')
+    stopThreatClock()
     world.mode(screen === 'room', currentChapter.target())
     return
   }
@@ -224,12 +308,16 @@ function view(screen) {
   $('objective').textContent = labelText
   const tracking = state?.stage === 'locate' && !state.opened
   document.body.classList.toggle('scanning', screen === 'room' && tracking)
+  renderThreatClock()
   world?.mode(screen === 'room', tracking ? null : spotId, tracking)
 }
 function progress(stage) {
   state.stage = stage
   $('objective').textContent = night1Target()[0]
   sound.tension({ window: 0.17, locate: 0.48, door: 0.84 }[stage])
+  if (stage === 'locate') setStoryClock('02:20', '卧室深处传来震动 · 距 02:30 死限', false)
+  else if (stage === 'door') setStoryClock('02:28', '许川已站在 704 门外！', true)
+  else renderThreatClock()
 }
 function distance(meters) {
   if (typeof meters === 'number' && !currentChapter && state?.stage === 'locate' && !state.opened) {
@@ -281,7 +369,20 @@ function appendPlain(parent, text) {
 function renderLine(raw) {
   const p = document.createElement('p')
   let text = raw
-  if (text.startsWith('> ')) {
+  if (text.startsWith('@ ')) {
+    p.className = 'verdict'
+    const body = text.slice(2)
+    const sep = body.indexOf('｜')
+    if (sep > 0) {
+      const strong = document.createElement('strong')
+      strong.textContent = body.slice(0, sep).trim()
+      const span = document.createElement('span')
+      span.textContent = body.slice(sep + 1).trim()
+      p.append(strong, span)
+      return p
+    }
+    text = body
+  } else if (text.startsWith('> ')) {
     p.className = 'speech'
     text = text.slice(2)
   } else if (text.startsWith('! ')) {
@@ -339,32 +440,100 @@ function inspect(tag, title, lines, choices = [['继续调查', () => room()]], 
   panel('read', tag, title, lines, choices, photo)
 }
 
-function message(text, side = '') {
-  if (side === 'stamp') {
+function playVoiceBubble(pill, voiceId) {
+  document.querySelectorAll('.voice-pill.playing').forEach((el) => el.classList.remove('playing'))
+  pill.classList.add('playing')
+  sound.speak(voiceId)
+  clearInterval(pill._vt)
+  pill._vt = setInterval(() => {
+    if (!sound.isSpeaking?.()) {
+      clearInterval(pill._vt)
+      pill.classList.remove('playing')
+    }
+  }, 220)
+}
+function setPhoneTime(t) {
+  const el = $('phoneTime')
+  if (el) el.textContent = t
+}
+function message(item, side = '') {
+  const isObj = item && typeof item === 'object'
+  const text = isObj ? item.text : item
+  const finalSide = isObj && item.side ? item.side : side
+  if (finalSide === 'stamp' || finalSide === 'timeskip') {
     const line = document.createElement('div')
-    line.className = 'stamp'
+    line.className = finalSide === 'timeskip' ? 'stamp timeskip-stamp' : 'stamp'
     line.textContent = text
     $('messages').append(line)
     $('messages').scrollTop = $('messages').scrollHeight
     return
   }
+  if (finalSide === 'os') {
+    const os = document.createElement('div')
+    os.className = 'chat-os'
+    os.innerHTML = '<em>林澈 · 内心OS</em>'
+    os.append(document.createTextNode(text))
+    if (isObj && item.voice) sound.speak(item.voice)
+    $('messages').append(os)
+    $('messages').scrollTop = $('messages').scrollHeight
+    return
+  }
   const row = document.createElement('div')
-  row.className = 'msg-row' + (side ? ' ' + side : '')
+  row.className = 'msg-row' + (finalSide ? ' ' + finalSide : '')
   const av = new Image()
   av.className = 'msg-av'
-  av.src = side === 'me' ? '/linche.jpg' : '/avatar.webp'
-  av.alt = side === 'me' ? '林澈' : '许川'
+  av.src = finalSide === 'me' ? '/linche.jpg' : '/avatar.webp'
+  av.alt = finalSide === 'me' ? '林澈' : '许川'
   const line = document.createElement('div')
-  line.className = 'bubble ' + side
-  if (text === 'photo') {
+  line.className = 'bubble ' + finalSide
+  if (text === 'photo' || (isObj && item.photo)) {
     const img = new Image()
-    img.src = 'night.webp'
-    img.alt = '许川的背影，照片里的窗帘和我家一样'
+    img.className = 'chat-sent-photo'
+    img.src = isObj && item.photo ? item.photo : 'night.webp'
+    img.alt = (isObj && item.alt) || '许川的背影，照片里的窗帘和我家一样'
     img.width = 300
     img.height = 200
     img.style.height = 'auto'
+    img.onload = () => {
+      $('messages').scrollTop = $('messages').scrollHeight
+    }
     line.append(img)
+    if (isObj && item.caption) {
+      const cap = document.createElement('span')
+      cap.className = 'chat-photo-cap'
+      cap.textContent = item.caption
+      line.append(cap)
+    }
+  } else if (isObj && item.voice && sound.hasVoice?.(item.voice)) {
+    line.classList.add('voice-bubble')
+    const pill = document.createElement('button')
+    pill.type = 'button'
+    pill.className = 'voice-pill'
+    pill.innerHTML =
+      '<span class="voice-bars"><i></i><i></i><i></i><i></i></span><strong>语音消息 ' +
+      (item.dur || '4"') +
+      '</strong><span>点击重听</span>'
+    pill.onclick = () => playVoiceBubble(pill, item.voice)
+    const trans = document.createElement('div')
+    trans.className = 'voice-transcript'
+    trans.textContent = text
+    line.append(pill, trans)
+    playVoiceBubble(pill, item.voice)
   } else line.textContent = text
+  if (isObj && item.recall) {
+    line.textContent = text
+    row.append(av, line)
+    $('messages').append(row)
+    $('messages').scrollTop = $('messages').scrollHeight
+    const t = setTimeout(() => {
+      if (!row.isConnected) return
+      sound.play('click')
+      row.className = 'stamp recalled-msg'
+      row.replaceChildren(document.createTextNode('许川撤回了一条消息'))
+    }, item.recallMs || 1450)
+    chatTimers.push(t)
+    return
+  }
   row.append(av, line)
   $('messages').append(row)
   $('messages').scrollTop = $('messages').scrollHeight
@@ -375,15 +544,57 @@ function chat(lines, choices) {
   let index = 0
   function receive() {
     if (index < lines.length) {
-      message(lines[index++])
-      sound.play('notify')
-      delay = setTimeout(receive, index === lines.length ? 260 : 850)
+      const nextItem = lines[index++]
+      message(nextItem)
+      if (!(nextItem && typeof nextItem === 'object' && (nextItem.side === 'os' || nextItem.side === 'timeskip' || nextItem.side === 'stamp')))
+        sound.play('notify')
+      const waitMs =
+        index === lines.length
+          ? 340
+          : nextItem && typeof nextItem === 'object' && nextItem.recall
+            ? (nextItem.recallMs || 1450) + 520
+            : nextItem && typeof nextItem === 'object' && nextItem.side === 'timeskip'
+              ? 1150
+              : nextItem && typeof nextItem === 'object' && nextItem.side === 'os'
+                ? 1050
+                : nextItem && typeof nextItem === 'object' && nextItem.voice
+                  ? 1250
+                  : 880
+      delay = setTimeout(receive, waitMs)
       return
     }
-    buttons($('replies'), choices)
+    if (typeof choices === 'function') choices($('replies'))
+    else buttons($('replies'), choices)
     $('messages').scrollTop = $('messages').scrollHeight
   }
   receive()
+}
+function photoReplyPicker(container, items) {
+  container.replaceChildren()
+  const wrap = document.createElement('div')
+  wrap.className = 'chat-photo-wrap'
+  const head = document.createElement('div')
+  head.className = 'chat-photo-head'
+  head.textContent = '📷 相机胶卷 · 挑一张发给许川'
+  const grid = document.createElement('div')
+  grid.className = 'chat-photo-grid'
+  for (const item of items) {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'chat-photo-btn'
+    btn.innerHTML =
+      `<img src="${item.src}" alt="${item.title}" />` +
+      `<strong>${item.title}</strong><span>${item.sub}</span>`
+    btn.onclick = () => {
+      message({ photo: item.src, alt: item.title, caption: item.caption }, 'me')
+      sound.play('send')
+      container.replaceChildren()
+      delay = setTimeout(item.onPick, 460)
+    }
+    grid.append(btn)
+  }
+  wrap.append(head, grid)
+  container.append(wrap)
 }
 function respond(label, action) {
   return [
@@ -456,9 +667,21 @@ async function start() {
     return
   }
   stopCrisis()
+  stopThreatClock()
   stopCinema()
+  closeNight1Mini()
+  clearChatTimers()
   state = {
     stage: 'window',
+    inspectedPhoto: false,
+    watchedTape: false,
+    capturedTape: false,
+    usedGolden: false,
+    perfectHold: false,
+    clockTime: '02:17',
+    clockLabel: '凌晨时间 · 距 02:30 死限',
+    clockUrgent: false,
+    lockScratchHeard: false,
     photo: false,
     card: false,
     box: false,
@@ -466,43 +689,111 @@ async function start() {
     opened: false,
     unlockedPhone: false,
     flirt: false,
+    sentPhoto: '',
+    warmth: 0,
+    heartScore: 1,
+    letHimIn: false,
     doorIntro: false,
     patience: 3,
     confrontRound: 0,
   }
+  prevScanMeters = null
   $('notes').onclick = night1Notes
   $('messages').replaceChildren()
-  distance('附近')
+  distance('380 m')
   progress('window')
   playCinema({
+    portrait: 'n1-umbrella.jpg',
     steps: [
       {
         bg: 'linche.jpg',
-        tension: 0.08,
-        scene: '第一夜 · 兰庭公寓 704',
+        cam: 'zoom-out',
+        tension: 0.04,
+        scene: '第 1 晚 · 兰庭公寓 704',
         who: '林澈',
         role: 'me',
         voice: 'n1_intro_1',
-        text: '我叫{me:林澈}，25 岁，自由摄影师。刚接了夜城这边的拍摄活，今天白天才拖着行李搬进这间便宜得离谱的{code:兰庭公寓 704}。',
+        text: '我叫{me:林澈}，25 岁自由摄影师。刚搬进这间性价比高得离谱的{code:兰庭公寓 704}，窗外正好能拍到整片夜城雨景。',
       },
       {
+        bg: 'n1-locksmith.jpg',
+        cam: 'closeup',
+        tension: 0.04,
+        scene: '第 1 晚下午 · 704 玄关换锁',
         who: '林澈',
         role: 'me',
         voice: 'n1_intro_2',
-        text: '中介说上一任租客走得太急，连几箱杂物和旧书都没来得及收。独居总归得留个心眼——下午办完交接，{clue:我第一时间就找锁匠换了一套全新的防盗门锁芯}。',
+        text: '听说前租客走得挺急，屋里还留了几箱杂物。一个人住留个心眼——搬进来第一件事，我先请锁匠换了全新的{clue:黄铜防盗锁芯}，顺手把挂着「建国五金 · 新换锁芯」塑料牌的新钥匙揣进兜里。',
+        interact: {
+          label: '🔑 拧动新钥匙，试锁 704 全新黄铜锁芯',
+          sfx: 'unlock',
+        },
       },
       {
+        bg: 'n1-movein.jpg',
+        video: 'video/n1-v1-movein.mp4',
+        tension: 0.06,
+        scene: '第 1 晚傍晚 · 公寓一楼门口瓢泼大雨',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_intro_2b',
+        text: '傍晚抱着最后一箱沉甸甸的相机镜头跑回兰庭公寓一楼门口，雨越下越大——被雨水浸透的纸箱底偏偏在这时咯吱裂开！',
+      },
+      {
+        bg: 'n1-umbrella.jpg',
+        cam: 'zoom-in',
+        sfx: 'heartbeat',
+        tension: 0.08,
+        scene: '第 1 晚傍晚 · 一楼大堂共撑黑伞',
+        who: '许川',
+        role: 'name',
+        portrait: 'n1-umbrella.jpg',
+        text: '一把宽大的黑伞稳稳倾了过来，一只骨节分明的大手干脆利落地托住箱底。穿黑风衣、锁骨挂着细银链的高个男人偏头冲我笑：「小心，镜头摔碎了够你心疼的。先进大堂避雨，我搭把手。」',
+        choices: [
+          {
+            label: '「谢了！你怎么连纸箱里装的是镜头都猜到了？」',
+            branch: [
+              {
+                who: '许川',
+                role: 'name',
+                portrait: 'n1-umbrella.jpg',
+                sfx: 'heartbeat',
+                text: '他目光轻轻扫过我胸前挂着的复古旁轴相机，眼里染上笑意：「脖子挂着家伙，抱箱子又跟护命似的——林摄影师，刚搬进这栋楼？」',
+              },
+            ],
+          },
+          {
+            label: '「不好意思害你肩膀全湿了……改天请你喝杯热咖啡吧。」',
+            branch: [
+              {
+                who: '许川',
+                role: 'name',
+                portrait: 'n1-umbrella.jpg',
+                sfx: 'heartbeat',
+                text: '他往我这边又倾了半寸伞面，笑得松弛又勾人：「热咖啡先记账上。刚好我也住附近，顺手的事。」',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        bg: 'n1-umbrella.jpg',
+        cam: 'closeup',
+        tension: 0.06,
+        scene: '第 1 晚 · 一楼电梯厅',
+        who: '林澈',
+        role: 'me',
+        text: '他帮我把沉箱稳稳放进一楼电梯厅，没多问我住几楼。我道谢时口袋一斜，崭新的黄铜钥匙哐当掉在大理石地上——他弯腰替我捡起，指腹在挂着的{clue:「建国五金 · 新换锁芯」}牌子上极轻地顿了半秒，快得像是错觉。',
+      },
+      {
+        bg: 'n1-umbrella.jpg',
+        cam: 'zoom-out',
         sfx: 'notify',
-        who: '林澈',
-        role: 'me',
-        voice: 'n1_intro_3',
-        text: '忙活到半夜终于收拾妥当。刚冲完澡套上白衬衫，手机就在床头震了起来——是昨晚在同城交友软件上配对的那个帅哥。',
-      },
-      {
-        who: '林澈',
-        role: 'me',
-        voice: 'n1_intro_4',
-        text: '头像只有一张雨夜窗前的宽肩黑 T 背影，人却意外地嘴甜。本来约好明早楼下拍贴机第一次见面，可现在才凌晨 {code:02:17}……',
+        scene: '第 1 晚 · 留下联络',
+        who: '许川',
+        role: 'name',
+        portrait: 'n1-umbrella.jpg',
+        text: '再抬眼时，他把新钥匙放回我掌心，眼里只剩散漫温柔的笑意：「我叫{name:许川}，刚才顺手在附近的人里刷到你了。明天傍晚有空的话，街角喝杯热美式再去逛逛复古拍贴机——赔我一顿谢礼？」',
       },
     ],
     onDone: openFirstChat,
@@ -511,20 +802,297 @@ async function start() {
 
 function openFirstChat() {
   sound.play('phone')
-  message('昨天  23:42  ·  你们刚刚配对', 'stamp')
-  message('林澈？你头像穿白衬衫那张拍得挺好看，眼睛很亮。看定位咱俩好像住同一片，明早楼下拍贴机见一面？')
-  message('许川，你头像就放一张黑 T 背影，明早我怎么认你？', 'me')
-  message('宽肩，黑 T，细银链。不过放心，我一眼就能认出你这只警惕的小狗。')
-  message('谁是小狗……行啊，明早可别放鸽子。', 'me')
-  message('今天  02:17', 'stamp')
+  setPhoneTime('23:42')
+  distance('380 m')
+  $('phone')?.classList.remove('phone-storm')
+  $('messages').replaceChildren()
+  message('第 1 晚  23:42  ·  许川（附近的人）', 'stamp')
+
+  function dateConfirm(reactionLine) {
+    chat(
+      [
+        reactionLine,
+        '那明天晚上七点半，先去巷口那家雨窗咖啡馆喝热美式，再去楼下拐角新开的复古拍贴机拍合照？',
+      ],
+      [
+        respond('一言为定。明晚七点半见，敢放鸽子我就把你挂避雷贴。', () => {
+          state.warmth++
+          state.heartScore += 1
+          chat(['绝不放鸽子。早点睡，林摄影师。'], [
+            ['☕ 赴约：第 2 晚 19:30 · 雨后街角咖啡馆 →', () => startCafeDate(false)],
+          ])
+        }),
+        respond('行啊，那你明晚可别像头像里那样只肯露背影。明天见。', () => {
+          chat(['放心，明天让你拍个够。晚安，小狗。'], [
+            ['☕ 赴约：第 2 晚 19:30 · 雨后街角咖啡馆 →', () => startCafeDate(false)],
+          ])
+        }),
+      ],
+    )
+  }
+
+  function askSamplePhoto(replyLine) {
+    chat([replyLine], (container) => {
+      photoReplyPicker(container, [
+        {
+          src: '/city.webp',
+          title: '《暴雨霓虹街角》',
+          sub: '摄影样片 · 冷蓝暗红构图',
+          caption: '📷 摄影样片 · 雨夜街角',
+          onPick: () => {
+            state.sentPhoto = 'city'
+            state.heartScore += 1
+            dateConfirm('光影抓得真绝，冷蓝里压着一抹暗红——林摄影师确实很有眼光。')
+          },
+        },
+        {
+          src: '/linche.jpg',
+          title: '《白衬衫夜拍自拍》',
+          sub: '搬家留念 · 有点犯规的直球',
+          caption: '📷 刚收拾完新家 · 白衬衫自拍',
+          onPick: () => {
+            state.sentPhoto = 'selfie'
+            state.flirt = true
+            state.warmth++
+            state.heartScore += 2
+            dateConfirm('……犯规啊林澈。刚搬完家就发这张白衬衫自拍，明晚坐我对面喝咖啡我怕忍不住先盯你十分钟。')
+          },
+        },
+      ])
+    })
+  }
+
   chat(
-    ['外面雨下疯了。睡了吗，还是一个人在家？'],
+    ['刚收拾完行李？在一楼大堂帮完忙回来顺手翻你主页——原来真是自由摄影师，穿白衬衫那张拍得比大堂灯下还好看。'],
     [
-      respond('刚冲完澡还没睡。怎么，大下雨天想现在过来找我？', () => {
+      respond('你头像倒只放张黑 T 背影，要不是傍晚在大堂见过面，真以为你是神秘网友。', () => {
+        state.warmth++
+        askSamplePhoto('我平时不太上镜。倒是挺好奇林摄影师的手艺——从相册里挑一张发我鉴赏鉴赏？')
+      }),
+      respond('今天真多亏你在一楼帮我托住纸箱，不然我那颗定焦头就报废了。', () => {
+        askSamplePhoto('口头感谢可不够。先从相册里挑一张你最得意的照片发我预支点利息？')
+      }),
+    ],
+  )
+}
+
+function startCafeDate(replayMode = false) {
+  closeNight1Mini()
+  sound.tension(0.05)
+  playCinema({
+    portrait: 'n1-cafe-rain.jpg',
+    steps: [
+      {
+        bg: 'n1-cafe-rain.jpg',
+        cam: 'zoom-out',
+        tension: 0.05,
+        scene: '第 2 晚 19:30 · 雨后街角咖啡馆',
+        who: '林澈',
+        role: 'me',
+        text: '第二天傍晚绵绵细雨未停。暖黄吊灯垂在靠窗木桌上方，两杯热美式冒着白气，窗外是流淌着蓝红霓虹的雨街。',
+      },
+      {
+        bg: 'n1-cafe-rain.jpg',
+        cam: 'zoom-in',
+        sfx: 'heartbeat',
+        who: '许川',
+        role: 'name',
+        portrait: 'n1-cafe-rain.jpg',
+        text: '他单肘撑在桌沿，端起黑瓷杯望过来，视线落在桌边那台复古相机上：「你主页的片子大多是凌晨的雨街和空楼——怎么不爱拍人？」',
+        choices: [
+          {
+            label: '「拍空城比较省心。不过昨天大堂有人帮托箱子，好像也没那么冷清了。」',
+            onPick: () => {
+              state.heartScore += 2
+            },
+            branch: [
+              {
+                who: '许川',
+                role: 'name',
+                portrait: 'n1-cafe-rain.jpg',
+                sfx: 'heartbeat',
+                text: '他听得眉眼一弯，低声笑出气音：「嘴挺甜啊林摄影师。那今晚我破个例，给你当回免费模特？」',
+              },
+            ],
+          },
+          {
+            label: '「别光问我——你风衣里藏着锋芒，可不像普通朝九晚五的上班族。」',
+            onPick: () => {
+              state.heartScore += 1
+            },
+            branch: [
+              {
+                who: '许川',
+                role: 'name',
+                portrait: 'n1-cafe-rain.jpg',
+                text: '他指腹摩挲着杯壁，眼底闪过一丝真实的倦意与克制：「跑外勤的，居无定所。干我们这行的，手机里连张正经合照都不敢留。」',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        bg: 'n1-cafe-rain.jpg',
+        cam: 'closeup',
+        who: '许川',
+        role: 'name',
+        portrait: 'n1-cafe-rain.jpg',
+        text: '「可昨天在大堂看你护着相机那副较真劲儿……忽然觉得，跟你留一张合照，好像也不赖。」',
+      },
+      {
+        bg: 'n1-cafe-rain.jpg',
+        cam: 'pulse',
+        sfx: 'step',
+        tension: 0.14,
+        scene: '第 2 晚 20:15 · 窗外掠过的黑影',
+        who: '林澈',
+        role: 'me',
+        text: '话音刚落，窗外雨幕里一辆全黑重机车忽然放慢速度贴窗滑过。我敏锐地察觉到——许川整侧肩背瞬间绷得像拉满的弓，不动声色往窗边挪了半寸，正好替我挡住了外面的视线。',
+      },
+      {
+        bg: 'n1-cafe-rain.jpg',
+        cam: 'zoom-out',
+        tension: 0.08,
+        who: '许川',
+        role: 'name',
+        portrait: 'n1-cafe-rain.jpg',
+        text: '机车驶远后他很快松弛下来，像随意闲聊般开口：「对了，兰庭公寓朝西那排落地窗，夏天晚上是不是挺闷挺晒的？」',
+        choices: [
+          {
+            label: '「嗯？你怎么知道兰庭朝西落地窗晒？」',
+            branch: [
+              {
+                who: '许川',
+                role: 'name',
+                portrait: 'n1-cafe-rain.jpg',
+                text: '他神色自然地笑笑，顺手替我拎起桌边相机带：「以前陪朋友去看过那栋楼的样板间。走吧，再磨蹭楼下复古拍贴机该打烊了。」',
+              },
+            ],
+          },
+          {
+            label: '「昨晚才刚搬进去，还没来得及感受呢。」',
+            branch: [
+              {
+                who: '许川',
+                role: 'name',
+                portrait: 'n1-cafe-rain.jpg',
+                text: '他眼里微光一闪，替我拉开木椅：「那就趁雨小了，先去把欠你的拍贴机合照兑现了。」',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    onDone: () => (replayMode ? ending(1, true) : startPhotoboothDate(false)),
+  })
+}
+
+function startPhotoboothDate(replayMode = false) {
+  closeNight1Mini()
+  sound.tension(0.06)
+  playCinema({
+    portrait: 'n1-photobooth.jpg',
+    steps: [
+      {
+        bg: 'n1-photobooth.jpg',
+        cam: 'zoom-in',
+        sfx: 'heartbeat',
+        tension: 0.08,
+        scene: '第 2 晚 22:00 · 复古拍贴机幕帘内',
+        who: '林澈',
+        role: 'me',
+        text: '第二天晚上细雨未停。钻进街角那台暖红光晕的复古拍贴机，拉上厚重的黑丝绒帘，狭小长凳上我们肩头紧挨着肩头。',
+      },
+      {
+        bg: 'n1-photobooth.jpg',
+        cam: 'closeup',
+        who: '许川',
+        role: 'name',
+        portrait: 'n1-photobooth.jpg',
+        text: '他随意把一只手臂搭在我身后的椅背上，身上清冽的冷杉味混着雨气贴得很近，唇角带笑：「不是说要检验我上不上镜？拿你的相机抓拍试试，林摄影师。」',
+      },
+    ],
+    onDone: () => {
+      n1MiniCleanup = runPhotoboothSnap({
+        overlay: $('miniOverlay'),
+        sound,
+        onComplete: ({ heartScore }) => {
+          state.heartScore = (state.heartScore || 1) + heartScore
+          closeNight1Mini()
+          if (replayMode) {
+            ending(1, true)
+            return
+          }
+          playCinema({
+            portrait: 'n1-photobooth.jpg',
+            steps: [
+              {
+                bg: 'n1-photobooth.jpg',
+                cam: 'zoom-out',
+                tension: 0.06,
+                scene: '第 2 晚 22:40 · 兰庭公寓楼下雨檐',
+                who: '许川',
+                role: 'name',
+                portrait: 'n1-photobooth.jpg',
+                sfx: 'heartbeat',
+                text: '一路聊着走回兰庭楼下。临分开前，他抬手极轻地替我拂掉额前沾到的一滴雨珠，指腹温热：「今晚玩得很开心。快上去冲个热水澡，别着凉。」',
+              },
+              {
+                bg: 'n1-pb-3.jpg',
+                cam: 'closeup',
+                tension: 0.16,
+                scene: '第 2 晚深夜 01:55 · 704 书桌修图',
+                who: '林澈',
+                role: 'me',
+                text: '洗完澡回到书桌前，嘴角还压不住笑意。可翻看最后一张抓拍时我忽然微微一愣——他侧身伸进风衣内袋那瞬间，内衬里似乎反出一角冷蓝手机屏和银色钥匙的微光。',
+              },
+              {
+                bg: 'linche.jpg',
+                cam: 'pulse',
+                sfx: 'thunder',
+                tension: 0.24,
+                scene: '第 2 晚深夜 02:17 · 暴雨骤起',
+                who: '林澈',
+                role: 'me',
+                text: '还没来得及细看，窗外骤然劈下一道惊雷！床头手机疯狂震了起来——时间正好停在凌晨 {code:02:17}……',
+              },
+            ],
+            onDone: () => midnightStormChat(),
+          })
+        },
+      })
+    },
+  })
+}
+
+function midnightStormChat() {
+  const phoneEl = $('phone')
+  sound.play('thunder')
+  sound.play('phone')
+  sound.tension(0.28)
+  setPhoneTime('02:17')
+  distance('附近')
+  $('messages').replaceChildren()
+  if (phoneEl) {
+    phoneEl.classList.remove('phone-storm')
+    void phoneEl.offsetWidth
+    phoneEl.classList.add('phone-storm')
+  }
+  chat(
+    [
+      { side: 'timeskip', text: '⚡ 暴雨骤起 · 第 2 晚深夜 02:17' },
+      {
+        side: 'os',
+        text: '刚冲完澡，手机突然狂震——才在楼下分开三个小时，他怎么凌晨两点发消息来了？',
+      },
+      { text: '外面雨下疯了，刚折回你这片避雨。睡了吗，还是一个人在家？', voice: 'n1_chat_1', dur: '4"' },
+    ],
+    [
+      respond('刚冲完澡还没睡。这么晚特意折回我楼下，许大帅哥挺巧啊？', () => {
         state.flirt = true
         invitation()
       }),
-      respond('才配对一天就问我是不是一个人，许大帅哥挺心急啊？', invitation),
+      respond('才在楼下分开三个小时，凌晨两点问我是不是一个人，挺心急啊？', invitation),
     ],
   )
 }
@@ -532,14 +1100,50 @@ function openFirstChat() {
 function invitation() {
   chat(
     [
-      state.flirt ? '你真敢放我上去？那我现在就过马路，可别反悔。' : '你头像那张白衬衫太勾人，睡不着嘛。',
-      '对了，兰庭公寓朝西那排落地窗遮光不好，晚上窗帘拉严实点——对面楼那道红霓虹一闪一闪的，晃得人睡不着。',
+      state.flirt
+        ? state.sentPhoto === 'selfie'
+          ? '刚翻拍贴机那三张和你昨晚的白衬衫自拍越看越睡不着——真敢放我上去？那我现在就过马路。'
+          : '刚翻拍贴机那三张越看越睡不着——真敢放我上去？那我现在就过马路。'
+        : '今晚拍贴机那几张太勾人，淋了雨睡不着嘛。',
+      {
+        text: '对了，704 朝西那排落地窗遮光不好，窗帘拉严实点——对面红霓虹晃眼。',
+        recall: true,
+        recallMs: 1550,
+      },
+      {
+        text: '对了，兰庭公寓朝西那排落地窗遮光不好，晚上窗帘拉严实点——对面楼那道红霓虹一闪一闪的，晃得人睡不着。',
+        voice: 'n1_chat_2',
+        dur: '7"',
+      },
+      {
+        side: 'os',
+        text: '后背瞬间发凉……这两天他只在兰庭一楼大堂送过我，我连自己住几楼几号都没告诉过他！他刚才秒撤回的那句，怎么会手滑打出【704】，还知道我家朝西落地窗遮光不好、对面红霓虹晃眼？！',
+        voice: 'n1_chat_os1',
+      },
     ],
     [
-      respond('等等，我今天白天刚搬来，从没提过小区名和窗户朝向。你怎么知道？', () =>
+      respond('别装了——我从没提过楼层和房号，你刚才秒撤回的那句打的是「704」吧？！你怎么知道我房号？', () =>
         chat(
-          ['瞎猜的啊，我就住对面楼。隔着雨幕看七楼有户亮着暖黄光，顺嘴一说。'],
-          [['放下手机，去落地窗边查看', () => room('拖动环顾 · 点击标记或左上角目标靠近落地窗')]],
+          [
+            {
+              text: '哈哈眼神真毒，顺手打成以前朋友的门牌号了。我就住对面楼，隔着雨幕看七楼亮着暖黄光，瞎猜的。',
+              voice: 'n1_chat_3',
+              dur: '5"',
+            },
+          ],
+          [['放下手机，在 3D 卧室里亲自走到落地窗边查看', () => room('拖动环顾 · 用 WASD / 摇杆走近落地窗（靠近亮绿框后点击或按 E 查看）')]],
+        ),
+      ),
+      respond('不对，我从没告诉过你房号和窗户朝向。你真住对面楼？', () =>
+        chat(
+          [
+            {
+              text: '瞎猜的啊，我就住对面楼。隔着雨幕看七楼有户亮着暖黄光，顺嘴一说。',
+              voice: 'n1_chat_3',
+              dur: '5"',
+            },
+          ],
+          [['放下手机，在 3D 卧室里亲自走到落地窗边查看', () => room('拖动环顾 · 用 WASD / 摇杆走近落地窗（靠近亮绿框后点击或按 E 查看）')]],
         ),
       ),
     ],
@@ -558,10 +1162,12 @@ function checkWindow() {
   frostedWindow(readWindow)
 }
 function readWindow() {
+  sound.speak('n1_spot_window')
   inspect(
     '卧室  /  落地窗',
     '玻璃屋里一面的手印',
     [
+      '@ 破绽确认｜对面楼隔着四条主干道根本看不清 · 玻璃内侧留着前租客的大掌印！',
       '对面那栋楼至少隔着{clue:四条主干道}，这么大的暴雨，根本不可能从对面分辨出我家窗户朝向。',
       '刚才擦去水雾时，我的掌心刚好贴上一只比自己大一圈的旧掌印——{warn:油渍指纹留在玻璃屋里这一面}，保洁没擦干净，遇上暴雨降温起雾才显了形。',
       '手机就在这时震了一下，屏幕亮起新消息。',
@@ -573,8 +1179,11 @@ function readWindow() {
           chat(
             [
               'photo',
-              '别找对面楼了，发张头像原图给你认认人。',
-              '外面雨太大我全身都湿透了，方便让我上去避会儿雨、顺便提前见个面吗？',
+              {
+                text: '别找对面楼了，把主页那张背影原图发你看看——我住那栋户型窗户朝向真跟兰庭差不多。外面雨实在下疯了，我在兰庭一楼大厅冻得发抖，能让我上去借条干毛巾吗？',
+                voice: 'n1_chat_4',
+                dur: '7"',
+              },
             ],
             [
               respond('停一下——你这张背影照到底是在哪儿拍的？', () => {
@@ -587,27 +1196,8 @@ function readWindow() {
                   ],
                   [
                     [
-                      '放下手机——等等，屋里怎么有第二部手机在震？！',
-                      () => {
-                        inspect(
-                          '卧室  /  诡异的闷响',
-                          '附近蓝牙设备：XC-704',
-                          [
-                            '作为摄影师，我一眼就看出了不对劲：{name:许川}那张背影照里，窗框比例和窗外那道竖着的红霓虹，{warn:跟我现在站的 704 卧室构图分毫不差}！',
-                            '更让我头皮发麻的是——刚才屋里彻底静下来那一秒，{warn:卧室深处分明传来两声低闷的「嗡——嗡——」手机震动声}，绝不是我手里这部！',
-                            '我顺手点开手机蓝牙列表，一个信号极强、距离就在卧室里的未知设备立刻跳了出来：{code:XC-704}。顺着蓝牙信号强弱，就能找出藏在屋里的东西！',
-                          ],
-                          [
-                            [
-                              '拿着手机在卧室里走动，循着蓝牙信号搜查',
-                              () =>
-                                room(
-                                  '留意顶部「附近蓝牙设备 · XC-704」信号条 · 顺手搜查书桌、床头旧书、纸箱和入户门锁',
-                                ),
-                            ],
-                          ],
-                        )
-                      },
+                      '摄影师直觉不对劲——叠层对齐 704 窗景 + 拉曝光查这张原图！',
+                      () => openPhotoInspector(false),
                     ],
                   ],
                 )
@@ -619,25 +1209,211 @@ function readWindow() {
     ],
   )
 }
+
+function showBluetoothClue() {
+  sound.play('shock')
+  sound.speak('n1_spot_bt')
+  inspect(
+    '卧室  /  诡异的闷响',
+    '附近蓝牙设备：XC-704',
+    [
+      '@ 屋里有第二部手机｜照片就是在我卧室拍的 · 蓝牙 XC-704 信号就在屋里震动！',
+      '两重摄影师取证铁证如山：{name:许川}那张背影原图的黑色窗框与红霓虹跟 704 窗景 {clue:100% 严丝合缝重合}，拉高曝光后放大镜锁出的暗角深色窗帘、床头两本旧书与红光水杯，{warn:全都是我这间 704 卧室}！',
+      '更让我头皮发麻的是——刚才屋里彻底静下来那一秒，{warn:卧室深处分明传来两声低闷的「嗡——嗡——」手机震动声}，绝不是我手里这部！',
+      '我顺手点开手机蓝牙列表，一个信号极强、距离就在卧室里的未知设备立刻跳了出来：{code:XC-704}。顺着蓝牙信号强弱，就能找出藏在屋里的东西！',
+    ],
+    [
+      [
+        '拿着手机在卧室里走动，循着蓝牙信号搜查',
+        () =>
+          room(
+            '留意顶部「附近蓝牙设备 · XC-704」信号条 · 顺手搜查书桌、床头旧书、纸箱和入户门锁',
+          ),
+      ],
+    ],
+  )
+}
+
+function openPhotoInspector(replayMode = false) {
+  closeNight1Mini()
+  sound.stopVoice()
+  sound.tension(0.42)
+  n1MiniCleanup = runPhotoAlign({
+    overlay: $('miniOverlay'),
+    sound,
+    completeLabel: replayMode
+      ? '完成摄影师取证，返回'
+      : '铁证确凿！等等——屋里怎么有第二部手机在震？！',
+    onComplete: () => {
+      state.inspectedPhoto = true
+      closeNight1Mini()
+      if (replayMode) room()
+      else showBluetoothClue()
+    },
+    onCancel: replayMode
+      ? () => {
+          closeNight1Mini()
+          room()
+        }
+      : null,
+  })
+}
+
+function openCrackedPhoneApp({ replayMode = false, initialTab = 'sms' } = {}) {
+  closeNight1Mini()
+  sound.stopVoice()
+  sound.tension(state.unlockedPhone ? 0.72 : 0.56)
+  n1MiniCleanup = runCrackedPhone({
+    overlay: $('miniOverlay'),
+    sound,
+    alreadyUnlocked: state.unlockedPhone,
+    alreadyCaptured: state.capturedTape,
+    hasPhotoClue: state.photo,
+    initialTab,
+    exitLabel:
+      replayMode || state.stage === 'door'
+        ? '收起旧手机，返回房间'
+        : '握紧旧手机，留神门外动静 →',
+    onUnlock: () => {
+      state.unlockedPhone = true
+      record('oldphone')
+      setStoryClock('02:27', '02:30 夺命死限将至！', true)
+    },
+    onWrongPin: () => {},
+    onCaptureFrame: () => {
+      state.watchedTape = true
+      state.capturedTape = true
+    },
+    onFinish: ({ captured }) => {
+      if (captured) state.capturedTape = true
+      closeNight1Mini()
+      if (replayMode || state.stage === 'door') room()
+      else playBackstoryTheater(false)
+    },
+    onBackToRoom: () => {
+      closeNight1Mini()
+      room('在 3D 房间里查书桌房号 + 床头旧书/纸箱里的 B3 柜号，各取末两位拼成四位密码')
+    },
+  })
+}
+
+function playBackstoryTheater(replayMode = false) {
+  closeNight1Mini()
+  sound.tension(0.76)
+  playCinema({
+    portrait: 'n1-backstory.jpg',
+    steps: [
+      {
+        bg: 'n1-backstory.jpg',
+        video: 'video/n1-v2-tape.mp4',
+        tension: 0.72,
+        scene: '真相拼图 · 1 / 3 · 一个月前的暗室偷拍',
+        who: '林澈',
+        role: 'me',
+        text: '看着碎屏旧机里的短信、草稿与偷拍原片，所有碎片轰然拼合——一个月前，{name:许川}冒死潜入{who:老K}的地下账房，用这部旧机拍下了洗钱黑账与交易人脸。',
+      },
+      {
+        bg: 'n1-locksmith.jpg',
+        cam: 'zoom-in',
+        sfx: 'unlock',
+        tension: 0.76,
+        scene: '真相拼图 · 2 / 3 · 7 月 19 日退租藏机与新锁死局',
+        who: '林澈',
+        role: 'me',
+        text: '老K 封路追查，他连夜退租 704 把手机藏进衣柜夹层，当天 17:40 偷偷私配了一把旧钥匙想等风头过再回来取货——却偏偏在昨天一楼大堂替我捡钥匙时，指腹摸到了{clue:「建国五金 · 新换锁芯」}的牌子！',
+      },
+      {
+        bg: 'n1-peephole.jpg',
+        cam: 'pulse',
+        sfx: 'knock',
+        tension: 0.84,
+        scene: '真相拼图 · 3 / 3 · 今晚 02:10 夺命催单',
+        who: '林澈',
+        role: 'me',
+        text: '旧钥匙彻底失效。他借着送伞、请喝咖啡、拍贴机想慢慢套近乎找机会拿回旧机，可今晚 02:10 老K 突然发出 {code:02:30} 催命短信——走投无路的他只能冒雨赶回 704。就在这一秒，门外骤然响起敲门声！',
+      },
+    ],
+    onDone: () => (replayMode ? ending(1, true) : knocked()),
+  })
+}
+
+function launchRoomDuel() {
+  state.letHimIn = true
+  state.confrontRound = 2
+  closeNight1Mini()
+  sound.play('unlock')
+  sound.tension(0.88)
+  n1MiniCleanup = runRoomDuel({
+    overlay: $('miniOverlay'),
+    sound,
+    heartStart: state.heartScore || 3,
+    hasOldPhone: state.unlockedPhone,
+    onComplete: ({ heart }) => {
+      state.heartScore = heart
+      closeNight1Mini()
+      launchDarkDoorHold()
+    },
+  })
+}
+
+function openSyndicateTape(replayMode = false) {
+  openCrackedPhoneApp({ replayMode, initialTab: 'tape' })
+}
+
 function desk() {
+  if (state.stage === 'window') {
+    return inspect('书桌  /  前租客遗物', '还没来得及整理', [
+      '书桌上还立着前租客没来得及收走的杂物和一个黑色相框，修图用的电脑刚合上。',
+      '窗外雨声正急，先去落地窗边确认一下对面楼的距离吧。',
+    ])
+  }
+  sound.speak('n1_spot_desk')
   inspect(
     '书桌  /  黑色相框',
-    '就是我这间 704 卧室',
+    '摆在桌上的同款原图相框',
     [
-      '显示器左侧立着一只黑色相框，旁边压着电子闹钟。白天搬家时中介说这是前租客落下的摆件，我忙着收拾压根没细看。',
-      '凑近一看，汗毛瞬间竖了起来：照片里穿黑 T、戴银链的宽肩背影，正是{name:许川}的交友头像——{clue:落地窗、窗帘和窗外那道红霓虹，全都是我这间 704 卧室}！',
+      '@ 铁证石锤｜许川那张背影原图，竟然就摆在我 704 的书桌上！',
+      '显示器左侧立着一只黑色相框，旁边压着电子闹钟。昨天搬家时中介说前租客走得太仓促、桌上的东西和纸箱都没来得及收走，我忙着整理压根没细看。',
+      state.inspectedPhoto
+        ? '果然！刚才用 704 窗景叠层对齐 + 拉高阴影曝光抓出的破绽彻底石锤了——相框里印着的，正是{name:许川}那张在 {code:704} 卧室拍的宽肩黑 T 背影原图！'
+        : '凑近一看，汗毛瞬间竖了起来：照片里穿黑 T、戴银链的宽肩背影，正是{name:许川}的交友头像——{clue:落地窗、窗帘和窗外那道红霓虹，全都是我这间 704 卧室}！',
     ],
     [
       [
         '拆开相框背板仔细检查',
         () => {
+          const firstTime = !state.photo
           state.photo = true
-          inspect('相框背板  /  两张皱巴巴的单据', '换锁芯打乱了他的计划', [
-            '背板防潮纸后面，夹着两张匆忙塞进去的正式纸质单据：',
-            '! 【房屋租赁解约押金条】 房号：{code:兰庭公寓 704} ｜ 承租人：{name:许川} ｜ 状态：提前紧急解约 ｜ 日期：{code:7 月 19 日}',
-            '! 【建国五金配锁机打小票】 日期：{code:7 月 19 日 19:40} ｜ 项目：{warn:复制防盗门钥匙 ×1（旧锁芯）} ｜ 金额：25.00 元',
-            '我瞬间全想通了！{name:许川}就是上周仓促退租的前租客，退租当晚偷偷配了旧钥匙想回来取东西——{clue:偏偏今天下午我刚换了全新的门锁芯}！他用旧钥匙打不开门，才被迫假装同城网友约会，想哄我自己开门！',
-          ])
+          if (firstTime && state.stage === 'locate') {
+            setStoryClock('02:23', '刚才门外传来金属试撬声！', false)
+          }
+          sound.speak('n1_spot_desk_back')
+          inspect(
+            '相框背板  /  两张皱巴巴的单据',
+            '换锁芯打乱了他的计划',
+            [
+              '@ 真相曝光｜许川 = 704 前租客 · 7月19日退租前私配了旧钥匙，因我换锁进不来才钓我！',
+              '背板防潮纸后面，夹着两张原本打算连同相框一起带走、却因仓促撤离留下的纸质单据：',
+              '! 【建国五金配锁机打小票】 日期：{code:7 月 19 日 17:40} ｜ 项目：{warn:复制防盗门钥匙 ×1（旧锁芯）} ｜ 金额：25.00 元',
+              '! 【房屋租赁解约押金条】 房号：{code:兰庭公寓 704} ｜ 承租人：{name:许川} ｜ 状态：提前紧急解约（{code:7 月 19 日 19:10}）',
+              '我瞬间全想通了！{name:许川}就是上周仓促退租的前租客，退租前偷偷配好了旧钥匙留作后手，想等风头过去再回来取东西——{clue:偏偏昨天下午我刚换了全新的门锁芯}！他昨天在一楼大堂替我捡钥匙时看见了新锁牌，知道旧钥匙废了，才借着请喝咖啡、逛拍贴机一步步接近我，今晚急了连夜哄我开门！',
+            ],
+            [
+              [
+                '收好单据，返回卧室',
+                () => {
+                  if (!state.lockScratchHeard && state.stage === 'locate') {
+                    state.lockScratchHeard = true
+                    room('⚡ 咔哒一声！入户门方向竟传来极轻的金属刮擦声——刚才有人拿旧钥匙在门外试撬你的新锁！')
+                    sound.play('click')
+                    setTimeout(() => sound.play('knock'), 260)
+                  } else {
+                    room()
+                  }
+                },
+              ],
+            ],
+          )
         },
       ],
       ['放回相框', () => room()],
@@ -646,76 +1422,7 @@ function desk() {
   )
 }
 function unlockOldPhone() {
-  if (state.unlockedPhone) return readOldPhone()
-  const guessLine = state.photo
-    ? '这绝不是他用来跟我聊天的手机，而是{name:许川}上周仓促退租时藏在这间屋里的东西——他进不了门，今晚就是冲它来的。'
-    : '这台连着充电宝的碎屏机，究竟是谁藏在衣柜里的？先搜查一下书桌、床头旧书和前租客遗留纸箱，凑齐提示里的两组数字。'
-  inspect(
-    '衣柜  /  藏匿的加密旧手机',
-    '请输入 4 位锁屏密码',
-    [
-      '深色外套后面卡着一部{clue:屏幕碎裂的旧手机}，下面连着一只微微发热的充电宝，蓝牙名称正是 {code:XC-704}。',
-      '! 【锁屏界面】 加密工作机 · {warn:3 条未读加密消息} · 备忘提示：「{clue:B3 柜号末两位 ＋ 房号末两位}」',
-      guessLine,
-    ],
-    [
-      [
-        '输入密码解锁',
-        () => {
-          if (input.value === '1904') {
-            state.unlockedPhone = true
-            record('oldphone')
-            sound.play('unlock')
-            return readOldPhone()
-          }
-          sound.play('click')
-          shakeStory()
-          tip.textContent =
-            input.value === '0719'
-              ? '不对——看清提示：只要「B3 柜号的末两位」拼上「这间公寓房号的末两位」。'
-              : '密码错误。先在床头旧书/杂物纸箱找到 B3 柜号，再结合这间房的门牌号（各取后两位）。'
-          input.select()
-        },
-      ],
-      ['先去搜查房间找两组数字线索', () => room('查书桌房号 + 床头旧书/纸箱里的 B3 柜号，各取末两位拼成四位密码')],
-    ],
-    'oldphone',
-  )
-  const input = document.createElement('input')
-  input.id = 'pin'
-  input.inputMode = 'numeric'
-  input.maxLength = 4
-  input.placeholder = '– – – –'
-  input.setAttribute('aria-label', '旧手机四位密码')
-  input.oninput = () => (input.value = input.value.replace(/\D/g, ''))
-  input.onkeydown = (e) => {
-    if (e.key === 'Enter') $('options').querySelector('[aria-label="输入密码解锁"]').click()
-  }
-  const tip = document.createElement('small')
-  tip.setAttribute('role', 'status')
-  $('text').append(input, tip)
-}
-function readOldPhone() {
-  const actions =
-    state.stage === 'door'
-      ? [['收起旧手机，回到房间', () => room()]]
-      : [['握紧旧手机，听门外的动静', knocked]]
-  inspect(
-    '加密旧手机  /  收件箱与草稿',
-    '要命的“货”就在我手里',
-    [
-      '密码 {code:1904} 验证通过！里面没有社交软件，只有一个极简加密收件箱。刚刚震动进来的两条短信让人头皮发麻：',
-      '! 【发件人：{who:老K} · {code:02:05}】 货还在 {code:704} 吗？条子今晚在查 {clue:B3 泳馆}。{warn:02:30 前把 0719 的交易录像和账本交出来}，不然我们亲自上楼找人。',
-      '! 【发件人：{who:老K} · {code:02:14}】 别装死，我知道你回兰庭公寓了。再不回话，老规矩办。',
-      '我指尖发凉，又点开了草稿箱——里面压着一份还没发出去的加密举报名单与地下洗钱录像附件：',
-      '! 【草稿箱 · 收件人：{code:9021 专线} · 状态：待发送】 已拿到「夜城地下洗钱与涉毒」完整现场录像与核心人员名单，暂藏 {code:704} 衣柜旧机。今晚若我失联，备用凭证在 {clue:B3 0719 柜}。—— {name:X.C.}',
-      state.photo
-        ? '{code:02:30} 就在几分钟后！怪不得{name:许川}发现门锁换了进不来，急得连夜在交友软件上撩我开门——他拼了命想拿走的就是这份要命的录像和名单！'
-        : '{code:02:30} 就在几分钟后！这间 {code:704} 的上一任租客藏了这么要命的录像和名单，马上就有人要找上这扇门——我得赶紧把书桌和门口查清楚！',
-    ],
-    actions,
-    'oldphone',
-  )
+  openCrackedPhoneApp({ replayMode: false, initialTab: 'sms' })
 }
 function knocked() {
   progress('door')
@@ -752,6 +1459,7 @@ function closet() {
         () => {
           world.unlock()
           state.opened = true
+          setStoryClock('02:25', '衣柜碎屏机待解锁 · 距 02:30 死限', false)
           sound.play('cabinet')
           view('transition')
           delay = setTimeout(() => {
@@ -765,11 +1473,19 @@ function closet() {
   )
 }
 function door() {
+  if (state.stage === 'window') {
+    return inspect('入户门  /  全新黄铜锁芯', '反锁得很严实', [
+      '昨天下午请锁匠换的新黄铜防盗锁芯严丝合缝地反锁着。',
+      '门外楼道安静得只有隐约雨声——先去落地窗边看看对面那栋楼吧。',
+    ])
+  }
   if (state.stage !== 'door') {
     state.doorScratched = true
+    sound.speak('n1_spot_door')
     inspect('入户门  /  猫眼与新锁芯', '锁孔边有崭新的划痕', [
+      '@ 刚刚有人试撬门锁｜新锁芯边多出崭新划痕 + 门垫斜放着一把滴水黑伞！',
       '昏暗的楼道里空无一人，但门垫旁斜放着一把{clue:还在滴水的黑伞}。',
-      '我收回视线，顺手扫了一眼下午刚换的防盗门新锁芯——{warn:锁孔边缘多出几道崭新的金属划痕}。刚才有人拿旧钥匙插进来硬拧过，发现换锁了才不得不停手！',
+      '我收回视线，顺手扫了一眼昨天下午刚换的防盗门新锁芯——{warn:锁孔边缘多出几道崭新的金属划痕}。刚才有人拿旧钥匙插进来硬拧过，发现换锁了才不得不停手！',
     ])
     return
   }
@@ -778,158 +1494,173 @@ function door() {
   state.patience = 3
   state.confrontRound = 0
   sound.play('heartbeat')
-  sound.speak('n1_door_0')
-  panel(
-    'visit',
-    '入户门  /  黄铜猫眼',
-    '「阿澈，开下门？」',
-    [
-      '昏暗的楼道里，穿黑 T、戴银链的男人全身湿透。雨水顺着眉骨往下淌，{name:许川}微微偏头看着猫眼，嘴角挂着温柔又带着几分勾人的笑。',
-      '> 「别怕，真不是坏人。楼下大厅冷得要命，我又淋成这样，能不能先进去借条毛巾擦擦？顺便……提前兑现咱俩的约会。」',
-      '他笑得再好看，眼神里的紧绷却骗不了摄影师的眼睛。我攥紧手里那台旧手机，决定{clue:隔着新换的防盗门，拿物证把他的谎言一层层扒下来}！',
+  playCinema({
+    portrait: 'n1-peephole.jpg',
+    steps: [
+      {
+        bg: 'n1-peephole.jpg',
+        video: 'video/n1-v3-peephole.mp4',
+        sfx: 'knock',
+        tension: 0.86,
+        scene: '凌晨 02:27 · 黄铜猫眼外',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_door_intro',
+        text: '凑近黄铜猫眼的一瞬，我呼吸猛地一滞——幽绿楼道灯下，淋透黑 T 的{name:许川}单臂撑在门框边，细银链贴在湿润锁骨上。今晚拍贴机里还温柔替我拂去雨珠的人，此刻眼底却藏着一抹极深的紧绷。',
+      },
+      {
+        who: '许川',
+        role: 'name',
+        voice: 'n1_door_0',
+        text: '雨水顺着眉骨往下淌，{name:许川}微微偏头望进猫眼，唇角勾起熟悉又危险的笑：「阿澈，开下门？楼下大厅冷得要命，我又淋成这样，借条干毛巾擦擦？顺便……今晚拍贴机里还没聊够。」',
+      },
+      {
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_door_ready',
+        text: '我攥紧手里藏着 {who:老K} 黑账与 {code:9021} 线索的碎屏旧机。距离 {code:02:30} 死限只剩最后几分钟——隔着这道新换的防盗门，我要怎么揭穿他的真面目？',
+        choices: [
+          {
+            label: '⚖️ 【隔门猫眼指证】用搜齐的物证逐句追问拍牌，把他的谎言一层层扒下来！',
+            action: () => startConfrontation(0),
+          },
+          {
+            label: '🔥 【将计就计 · 放狼入室】藏起旧手机开锁放他进屋，当面近身试探这只老狐狸！',
+            action: () => launchRoomDuel(),
+          },
+        ],
+      },
     ],
-    [['开始对峙：拆穿他的谎言', () => startConfrontation(0)]],
-  )
+  })
 }
 
-const confrontRounds = [
-  {
-    tag: '猫眼指证  /  第一回合',
-    title: '拆穿他的第一个谎言',
-    voice: 'n1_lie_1',
-    rebuttalVoice: 'n1_reb_1',
-    lie: '? {name:许川}：「我真就住对面那栋楼，昨晚看附近的人离得近才找你聊的。咱俩才刚配对，{warn:我以前从没来过兰庭公寓，更没见过你这间屋}。」',
-    prompt: '从你搜集到的物证中，选出最直接打脸这句话的证据：',
-    valid: ['photo'],
-    needHint: '提示：如果手里还没拿到证明他住过 704 的铁证，可以先退回房间检查「书桌相框」。',
-    rebuttal: [
-      '> {me:林澈}：「从没来过？你交友软件的背影头像，构图和窗外红霓虹根本就是我这间卧室！相框背板里还夹着你的 {code:704} {clue:退租押金条}！」',
-      '猫眼里，{name:许川}脸上的笑意骤然僵了半秒。走廊灯光映出他沉下来的眼神。',
-    ],
-  },
-  {
-    tag: '猫眼指证  /  第二回合',
-    title: '拆穿他的第二个谎言',
-    voice: 'n1_lie_2',
-    rebuttalVoice: 'n1_reb_2',
-    lie: '? {name:许川}：「行吧，摄影师眼神真毒——我上个月确实租过 {code:704}。可退租那天我就搬干净了，{warn:今晚纯粹是刷到你心动，想正经约你见面，哪有什么别的心思}。」',
-    prompt: '选出能揭穿他“原本打算用旧钥匙偷溜进屋、因为换锁失败才被迫加好友哄开门”的铁证：',
-    valid: ['keyReceipt'],
-    needHint: '提示：书桌相框背面的五金店配钥匙小票，能直接拆穿他的真实打算。',
-    rebuttal: [
-      '> {me:林澈}：「纯粹约会？退租当晚 {code:19:40} 你在五金店{warn:私配了一把 704 的旧门钥匙}！你是刚才拿旧钥匙插进来，发现我下午{clue:刚换了新锁芯}拧不开，进不去屋，才急着在软件上撩我哄我开门的吧？！」',
-      '{name:许川}彻底收起了约会时的轻佻伪装。他抵着门框低低呼出一口气，盯着猫眼的目光陡然变得锋利又危险。',
-    ],
-  },
-  {
-    tag: '猫眼指证  /  终极回合',
-    title: '逼出他真正的目的',
-    voice: 'n1_lie_3',
-    rebuttalVoice: 'n1_reb_3',
-    lie: '? {name:许川}：「……嘴真利，小狗还会咬人。好，我坦白：搬走那天太急，我落了台存着工作资料的旧手机在衣柜里，锁换了我进不去，怕吓着你才出此下策。{warn:里面就是点普通工作文件}，递给我，我拿了就走。」',
-    prompt: '拿出最致命的底牌，逼他说出实话：',
-    valid: ['phone'],
-    needHint: '',
-    rebuttal: [
-      '> {me:林澈}：「普通工作文件？一个叫 {who:老K} 的人刚发来短信，说 {code:02:30} 就要派人上 {code:704} 抢录像和账本！草稿箱里还压着一封发给 {code:9021} 的举报名单——{name:许川}，你到底招惹了什么人？外面那些人是不是马上就要找上来了？！」',
-      '隔着猫眼，{name:许川}瞳孔猛地一缩。他刚张开嘴想说什么——',
-      '走廊尽头的电梯突然「叮」地一声亮了！{warn:至少三个人急促杂乱的脚步声，正冲着 704 狂奔而来！}',
-    ],
-  },
-]
-
-function evidenceList() {
-  const list = []
+function buildEvidenceDeck() {
+  const deck = []
   if (state.photo) {
-    list.push(['photo', '出示【书桌相框 & 704 退租押金条】'])
-    list.push(['keyReceipt', '出示【五金店配钥匙小票 & 下午刚换的新锁芯】'])
+    deck.push({
+      id: 'photo',
+      thumb: '/night.webp',
+      tag: '书桌原图 & 押金条',
+      title: '704 窗景原图 & 退租押金条',
+    })
+    deck.push({
+      id: 'keyReceipt',
+      thumb: '/key.webp',
+      tag: '五金店单据 & 新锁芯',
+      title: '17:40 私配旧钥匙小票 & 换锁记录',
+    })
   } else {
-    list.push(['windowOnly', '出示【落地窗内侧的旧掌印】'])
+    deck.push({
+      id: 'windowOnly',
+      thumb: '/city.webp',
+      tag: '落地窗水雾线索',
+      title: '玻璃内侧大一圈的旧掌印',
+    })
   }
-  if (state.card) list.push(['card', '出示【床头旧书里的 0719 泳馆卡】'])
-  if (state.box) list.push(['box', '出示【前租客杂物箱里的 0719 红牌钥匙】'])
-  if (state.unlockedPhone) list.push(['phone', '出示【加密旧手机 · “老K”短信与 9021 举报名单】'])
-  return list
+  if (state.card) {
+    deck.push({
+      id: 'card',
+      thumb: '/card.webp',
+      tag: '床头旧书夹页',
+      title: 'B3 泳馆 0719 蓝色旧卡',
+    })
+  }
+  if (state.box) {
+    deck.push({
+      id: 'box',
+      thumb: '/key.webp',
+      tag: '前租客杂物箱',
+      title: '0719 红牌黄铜钥匙',
+    })
+  }
+  if (state.unlockedPhone) {
+    deck.push({
+      id: 'phone',
+      thumb: '/oldphone.webp',
+      tag: '加密旧手机 XC-704',
+      title: '老K 催命短信 & 9021 举报名单',
+    })
+  }
+  if (state.capturedTape) {
+    deck.push({
+      id: 'tapeFrame',
+      thumb: '/n1-backstory.jpg',
+      tag: '★ 黄金王牌证物',
+      title: '老K 暗室交易定格铁证照',
+      golden: true,
+    })
+  }
+  return deck
 }
 
-function renderConfrontHud(roundIndex, warnMsg = '') {
-  const hud = document.createElement('div')
-  hud.className = 'confront-hud'
-  const left = document.createElement('span')
-  left.textContent = warnMsg || '对峙进度 ' + (roundIndex + 1) + ' / 3　·　出示矛盾证物'
-  if (warnMsg) left.style.color = '#ff8489'
-  const pips = document.createElement('div')
-  pips.className = 'pips'
-  pips.title = '许川剩余耐性'
-  for (let i = 0; i < 3; i++) {
-    const dot = document.createElement('i')
-    if (i >= state.patience) dot.className = 'lost'
-    pips.append(dot)
-  }
-  hud.append(left, pips)
-  $('text').prepend(hud)
-}
-
-function startConfrontation(roundIndex, warnMsg = '') {
+function startConfrontation(roundIndex = 0) {
   stopCrisis()
+  closeNight1Mini()
   state.confrontRound = roundIndex
-  const r = confrontRounds[roundIndex]
-  const ev = evidenceList()
-  const hasValid = ev.some(([id]) => r.valid.includes(id))
-  const choices = ev.map(([id, labelText]) => [
-    labelText,
-    () => {
-      if (r.valid.includes(id)) {
-        sound.play('unlock')
-        sound.speak(r.rebuttalVoice)
-        if (roundIndex < 2) {
-          panel('visit', '证词击破！', '他无话可说', r.rebuttal, [
-            ['趁胜追击，继续逼问', () => startConfrontation(roundIndex + 1)],
-          ])
-        } else {
-          sound.play('shock')
-          panel('visit', '真相撕裂  /  楼道警报', '「老K」的人提前上楼了！', r.rebuttal, [
-            ['听门外急促的脚步声（进入 25 秒危机抉择）', startCrisis],
-          ])
-        }
-      } else {
-        state.patience--
-        sound.play('shock')
-        if (state.patience <= 0) {
-          sound.speak('n1_fail_0')
-          panel(
-            'visit',
-            '时间耗尽  /  局势失控',
-            '电梯门开了！',
-            [
-              '> {name:许川}脸色骤变：「别磨蹭了，没时间了！楼道电梯刚响，{who:老K} 的人已经上来了——」',
-              '几轮无效试探耗光了最后的窗口期。楼道里杂乱的脚步猛地冲到门口，混乱中我慌乱拧开门锁想看清外面，门板却被一股巨力狠狠撞开！',
-            ],
-            [['继续', () => ending(0)]],
-          )
-          shakeStory()
-          return
-        }
-        startConfrontation(roundIndex, '这条证物没打中破绽！许川警觉飙升（剩余耐性 ' + state.patience + '/3）')
-        shakeStory()
-      }
+  n1MiniCleanup = runPeepholeDuel({
+    overlay: $('miniOverlay'),
+    sound,
+    roundIndex,
+    patience: state.patience,
+    evidence: buildEvidenceDeck(),
+    onRoundWin: ({ usedGolden, remainingPatience }) => {
+      state.confrontRound = 2
+      state.patience = remainingPatience
+      if (usedGolden) state.usedGolden = true
+      closeNight1Mini()
+      startCrisis()
     },
-  ])
-  if (!hasValid || roundIndex === 0) {
-    choices.push([
-      '先稳住他，退回房间补搜书桌/纸箱物证',
-      () => room('搜查书桌相框、床头旧书和遗留纸箱，收集齐证物后再回门口指证'),
-    ])
-  }
-  const lines = [r.lie, r.prompt]
-  if (!hasValid && r.needHint) lines.push('! ' + r.needHint)
-  panel('visit', r.tag, r.title, lines, choices)
-  renderConfrontHud(roundIndex, warnMsg)
-  if (!warnMsg && r.voice) sound.speak(r.voice)
+    onWrongSlam: (hp) => {
+      state.patience = hp
+    },
+    onFail: () => {
+      state.patience = 0
+      closeNight1Mini()
+      sound.speak('n1_fail_0')
+      panel(
+        'visit',
+        '时间耗尽  /  局势失控',
+        '电梯门开了！',
+        [
+          '> {name:许川}脸色骤变：「别磨蹭了，没时间了！楼道电梯刚响，{who:老K} 的人已经上来了——」',
+          '几轮无效试探耗光了最后的窗口期。楼道里杂乱的脚步猛地冲出电梯拐角，慌乱中我握着门把的手一抖，鬼使神差地把防盗门拧开了一条缝想看清外面——',
+        ],
+        [['继续', () => ending(0)]],
+      )
+      shakeStory()
+    },
+    onRetreat: (rIdx, hp) => {
+      state.confrontRound = rIdx
+      state.patience = hp
+      closeNight1Mini()
+      room('搜查书桌相框、床头旧书和遗留纸箱，收集齐证物后再回门口指证')
+    },
+  })
+}
+
+function launchDarkDoorHold() {
+  stopCrisis()
+  stopThreatClock()
+  closeNight1Mini()
+  n1MiniCleanup = runDarkDoorHold({
+    overlay: $('miniOverlay'),
+    sound,
+    composureBonus: Boolean(state.capturedTape || state.usedGolden),
+    onSurvive: ({ perfect }) => {
+      state.perfectHold = perfect
+      closeNight1Mini()
+      ending(1, true)
+    },
+    onCaught: () => {
+      closeNight1Mini()
+      ending(0)
+    },
+  })
 }
 
 function startCrisis() {
   stopCrisis()
+  stopThreatClock()
   sound.tension(0.95)
   sound.play('heartbeat')
   sound.speak('n1_crisis')
@@ -946,10 +1677,9 @@ function startCrisis() {
     ],
     [
       [
-        '关掉屋里所有灯，拉开门把许川拽进来藏身，屏息躲过搜查',
+        '关掉屋里所有灯，拉开门把许川拽进来藏身（进入 16 秒门后三波屏息躲藏！）',
         () => {
-          stopCrisis()
-          ending(1)
+          launchDarkDoorHold()
         },
       ],
       [
@@ -1008,6 +1738,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   const bgEl = $('vnBg')
   const videoEl = $('vnVideo')
   const peekEl = $('vnPeek')
+  const insertEl = $('vnInsert')
   const fxEl = $('vnFx')
   const boxEl = $('vnBox')
   const portraitEl = $('vnPortrait')
@@ -1019,8 +1750,12 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   const cardEl = $('vnCard')
 
   boxEl.hidden = false
-  bgEl.classList.remove('darkened', 'blur-end')
+  bgEl.classList.remove('darkened', 'blur-end', 'cam-zoom-in', 'cam-zoom-out', 'cam-closeup', 'cam-pan-left', 'cam-pan-right', 'cam-pulse')
   videoEl?.classList.remove('active', 'darkened', 'blur-end')
+  if (insertEl) {
+    insertEl.hidden = true
+    insertEl.replaceChildren()
+  }
   stage.classList.remove('has-video', 'peek-video')
   cardEl.classList.remove('open')
   if (peekEl) {
@@ -1050,6 +1785,10 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     }
     boxEl.hidden = true
     choicesEl.replaceChildren()
+    if (insertEl) {
+      insertEl.hidden = true
+      insertEl.replaceChildren()
+    }
     stage.classList.remove('has-video', 'peek-video')
     bgEl.classList.add('blur-end')
     videoEl?.classList.add('blur-end')
@@ -1082,12 +1821,39 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
         e.stopPropagation()
         sound.play('click')
         choicesEl.replaceChildren()
+        if (typeof item.onPick === 'function') item.onPick()
+        if (typeof item.action === 'function') {
+          stopCinema()
+          item.action()
+          return
+        }
         if (item.branch?.length) queue.splice(index + 1, 0, ...item.branch.map((b) => ({ ...b })))
         index++
         renderStep()
       }
       choicesEl.append(btn)
     }
+  }
+
+  function showInteract(act) {
+    choicesEl.replaceChildren()
+    nextEl.hidden = true
+    const btn = document.createElement('button')
+    btn.className = 'vn-interact-btn'
+    btn.textContent = act.label
+    btn.onclick = (e) => {
+      e.stopPropagation()
+      sound.play(act.sfx || 'unlock')
+      if (act.shake) {
+        stage.classList.remove('shake')
+        void stage.offsetWidth
+        stage.classList.add('shake')
+      }
+      choicesEl.replaceChildren()
+      index++
+      renderStep()
+    }
+    choicesEl.append(btn)
   }
 
   function renderStep() {
@@ -1098,6 +1864,20 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     if (step.bg && step.bg !== currentBg) {
       currentBg = step.bg
       bgEl.src = '/' + step.bg.replace(/^\/+/, '')
+    }
+    bgEl.classList.remove('cam-zoom-in', 'cam-zoom-out', 'cam-closeup', 'cam-pan-left', 'cam-pan-right', 'cam-pulse')
+    if (step.cam) {
+      void bgEl.offsetWidth
+      bgEl.classList.add('cam-' + step.cam)
+    }
+    if (insertEl) {
+      if (step.insert) {
+        insertEl.innerHTML = `${step.insert.img ? `<img src="/${step.insert.img.replace(/^\/+/, '')}" alt="" />` : ''}<div class="vn-ins-body"><em>${step.insert.tag || ''}</em><strong>${step.insert.title || ''}</strong><p>${step.insert.body || ''}</p></div>`
+        insertEl.hidden = false
+      } else {
+        insertEl.hidden = true
+        insertEl.replaceChildren()
+      }
     }
     if (step.video) {
       if (videoEl && step.video !== currentVideo) {
@@ -1123,9 +1903,18 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     }
     if (step.sfx) sound.play(step.sfx)
     if (step.voice) sound.speak(step.voice)
-    else sound.stopVoice()
+    else if (!step.keepVoice) sound.stopVoice()
     if (typeof step.tension === 'number') sound.tension(step.tension)
-    speakerEl.textContent = step.who || ''
+    speakerEl.replaceChildren()
+    if (step.who) {
+      speakerEl.append(document.createTextNode(step.who))
+      if (step.role === 'me' && !step.text.includes('「')) {
+        const badge = document.createElement('span')
+        badge.className = 'vn-os-badge'
+        badge.textContent = '内心 OS'
+        speakerEl.append(badge)
+      }
+    }
     if (step.role) speakerEl.dataset.role = step.role
     else delete speakerEl.dataset.role
     if (step.portrait) {
@@ -1137,7 +1926,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
       portraitEl.dataset.role = 'me'
       portraitEl.hidden = false
     } else if (step.role === 'name') {
-      portraitEl.src = portrait ? '/' + portrait.replace(/^\/+/, '') : '/visitor.webp'
+      portraitEl.src = portrait ? '/' + portrait.replace(/^\/+/, '') : '/n1-peephole.jpg'
       portraitEl.dataset.role = 'name'
       portraitEl.hidden = false
     } else {
@@ -1146,13 +1935,46 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     sceneTagEl.textContent = (step.scene ? step.scene + '　·　' : '') + (index + 1) + ' / ' + queue.length
     choicesEl.replaceChildren()
 
-    const rendered = renderLine(step.text)
     lineEl.className = step.role === 'doc' ? 'is-doc' : ''
-    lineEl.replaceChildren(...rendered.childNodes)
+    lineEl.replaceChildren()
+    let typeRoot = lineEl
+    const preQuote =
+      step.role !== 'doc' && step.text.match(/^([\s\S]+?)[：:]\s*(「[\s\S]+?」)\s*$/)
+    const postQuote =
+      !preQuote && step.role !== 'doc' && step.text.match(/^(「[\s\S]+?」)\s*([\s\S]+)$/)
+    if (preQuote) {
+      const dirSpan = document.createElement('span')
+      dirSpan.className = 'vn-stage-dir'
+      dirSpan.append(...renderLine(preQuote[1]).childNodes)
+      const spokenSpan = document.createElement('span')
+      spokenSpan.className = 'vn-spoken'
+      spokenSpan.append(...renderLine(preQuote[2]).childNodes)
+      lineEl.append(dirSpan, spokenSpan)
+      typeRoot = spokenSpan
+    } else if (postQuote) {
+      const spokenSpan = document.createElement('span')
+      spokenSpan.className = 'vn-spoken'
+      spokenSpan.append(...renderLine(postQuote[1]).childNodes)
+      const dirSpan = document.createElement('span')
+      dirSpan.className = 'vn-stage-dir'
+      dirSpan.style.marginTop = '8px'
+      dirSpan.style.marginBottom = '0'
+      dirSpan.append(...renderLine(postQuote[2]).childNodes)
+      lineEl.append(spokenSpan, dirSpan)
+      typeRoot = spokenSpan
+    } else if (step.role !== 'doc' && step.text.startsWith('「') && step.text.endsWith('」')) {
+      const spokenSpan = document.createElement('span')
+      spokenSpan.className = 'vn-spoken'
+      spokenSpan.append(...renderLine(step.text).childNodes)
+      lineEl.append(spokenSpan)
+      typeRoot = spokenSpan
+    } else {
+      lineEl.append(...renderLine(step.text).childNodes)
+    }
 
     // Collect text nodes for rich-highlight-preserving typewriter effect.
     const nodes = []
-    const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT)
+    const walker = document.createTreeWalker(typeRoot, NodeFilter.SHOW_TEXT)
     let n
     while ((n = walker.nextNode())) {
       if (n.nodeValue.length) {
@@ -1170,7 +1992,8 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
       typeTimer = null
       for (const item of nodes) item.node.nodeValue = item.full
       typing = false
-      if (step.choices?.length) showChoices(step.choices)
+      if (step.interact) showInteract(step.interact)
+      else if (step.choices?.length) showChoices(step.choices)
       else nextEl.hidden = false
     }
 
@@ -1184,7 +2007,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
         ni++
         ci = 0
       }
-      const pause = '。！？…—'.includes(ch) ? 95 : '，、：'.includes(ch) ? 55 : 24
+      const pause = '。！？…—'.includes(ch) ? 68 : '，、：'.includes(ch) ? 40 : 18
       typeTimer = setTimeout(tick, pause)
     }
     tick()
@@ -1230,35 +2053,51 @@ const endingScripts = [
     subtitle: '门一开，你就再也退不出夜城暗面这盘棋。',
     steps: [
       {
-        bg: 'visitor.webp',
+        bg: 'n1-peephole.jpg',
+        cam: 'pulse',
         fx: 'dark',
         sfx: 'shock',
         tension: 0.92,
         scene: '02:30 · 防线失守',
-        text: '就在我犹豫着把门拧开一条缝的瞬间，一只沾满雨水的手猛地卡住了门框——{warn:紧接着走廊尽头的脚步声骤然炸响}！',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e0_0a',
+        text: '刚把门拧开一条缝，一只湿冷的手骤然卡死门框——{warn:电梯口冲出杂乱脚步}！',
       },
       {
         bg: 'n1-end0.jpg',
+        cam: 'zoom-in',
         fx: 'flash',
         shake: true,
         sfx: 'cabinet',
-        scene: '02:30 · 704 玄关',
-        text: '哐当一声巨响，门板在仓促冲撞中彻底弹开，门框崩落一地木屑。湿透的{name:许川}一把扣住我的手腕，将那台碎屏旧手机夺进自己掌心。',
+        scene: '02:30 · 704 玄关破门',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e0_0b',
+        text: '哐当一声门板弹开！湿透的{name:许川}反手夺走旧手机，猛地拽我退后半步！',
       },
       {
+        cam: 'closeup',
         who: '林澈',
         role: 'me',
         voice: 'n1_e0_1',
         text: '「你干什么——放手！」',
+        interact: {
+          label: '🚪 反手合力顶住裂开的木门！',
+          sfx: 'cabinet',
+          shake: true,
+        },
       },
       {
+        cam: 'zoom-out',
         who: '许川',
         role: 'name',
         sfx: 'heartbeat',
         voice: 'n1_e0_2',
-        text: '「别出声！」他反手死死抵住裂开的木门，雨水顺着黑 T 恤砸在地板上。我顺着门缝望出去——{warn:昏暗发绿的楼道深处，两道拎着铁器的黑影正不紧不慢地朝 704 逼近}。',
+        text: '他死死抵住门板，雨水砸在地板上：「别出声！」——{warn:幽绿楼道深处，两道拎铁器的黑影已逼到门外}。',
       },
       {
+        cam: 'pulse',
         who: '楼道黑影',
         role: 'who',
         sfx: 'step',
@@ -1266,19 +2105,20 @@ const endingScripts = [
         text: '「门开了。{code:704} 里面还有个生面孔。」',
       },
       {
+        cam: 'closeup',
         who: '许川',
         role: 'name',
         voice: 'n1_e0_4',
-        text: '他侧过脸看我一眼，眼底最后一丝先前聊约会时的温度彻底褪尽，只剩下让人发冷的清醒：「本来不想把你拖下水的。现在他们看见你的脸了——就算你现在报警，这层楼也没人来得及护住你。」',
+        text: '他侧眸看我，眼底只剩冷到发寒的清醒：「他们看见你的脸了——现在报警也来不及了。」',
         choices: [
           {
-            label: '「他们到底是什么人？你究竟招惹了谁？」',
+            label: '「他们到底是什么人？你究竟惹了谁？」',
             branch: [
               {
                 who: '许川',
                 role: 'name',
                 voice: 'n1_e0_5a',
-                text: '「夜城地下吃人不吐骨头的那批人。别问了——跟我走消防梯，还是留在这儿跟他们讲道理？」',
+                text: '「夜城地下吃人不吐骨头的那批人。跟我走消防梯，还是留这儿讲道理？」',
               },
             ],
           },
@@ -1289,7 +2129,7 @@ const endingScripts = [
                 who: '许川',
                 role: 'name',
                 voice: 'n1_e0_5b',
-                text: '他冷笑一声，把旧手机死死攥进裤袋：「这机器里压着几十个人的命。扔给他们？你我今晚都得沉进夜城的江底。」',
+                text: '他把旧机攥进裤袋冷笑：「里面压着几十条命。扔出去？你我今晚全得沉江。」',
               },
             ],
           },
@@ -1297,15 +2137,23 @@ const endingScripts = [
       },
       {
         bg: 'night.webp',
+        cam: 'pan-right',
         darkBg: true,
         fx: 'dark',
         sfx: 'thunder',
         tension: 0.35,
         scene: '02:32 · 雨夜深处',
-        text: '楼道里的脚步猛然加速。{name:许川}抄起门边的黑伞卡住门缝，反手攥紧我的胳膊把我拽向卧室阳台的逃生窗。',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e0_6',
+        text: '他抄起黑伞卡死门缝，反手攥紧我手腕拽向逃生窗。',
       },
       {
-        text: '暴雨狠狠砸在落地窗上，对面楼那道红色霓虹像一只冷冷睁开的眼睛。我原本只是想租一间便宜的公寓、赴一场普通的约会——可这一夜过后，我再也回不到那个安稳的局外了。',
+        cam: 'zoom-in',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e0_7',
+        text: '暴雨砸窗，对面红霓虹冷冷睁着眼。这一夜过后，我再也回不到局外了。',
       },
     ],
   },
@@ -1315,143 +2163,173 @@ const endingScripts = [
     steps: [
       {
         bg: 'n1-ep-door.jpg',
+        cam: 'zoom-in',
         fx: 'dark',
         sfx: 'cabinet',
         tension: 0.9,
         scene: '02:30 · 熄灯之后',
-        text: '倒计时还剩最后几秒。我咬牙一拍墙边开关——整间 704 瞬间坠入彻底的漆黑。',
-      },
-      {
-        sfx: 'unlock',
-        text: '我拉开门，一把攥住湿透的{name:许川}的手腕将他拽进玄关，反手极轻地合上门、拨死暗栓。玄关逼仄得转不开身，他带着暴雨寒气和滚烫体温的胸膛瞬间撞进我怀里。',
-      },
-      {
-        sfx: 'heartbeat',
-        text: '几乎就在同一秒——{warn:沉重杂乱的脚步声停在了 704 门口}！',
-      },
-      {
-        who: '门外陌生人',
-        role: 'who',
-        sfx: 'step',
-        voice: 'n1_e1_1',
-        text: '「停一下。门垫上放着把湿伞，刚滴的水。敲门看看。」',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e1_0a',
+        text: '一拍开关，704 坠入漆黑。我把湿透的{name:许川}拽进门，反手拨死暗栓。',
       },
       {
         shake: true,
         sfx: 'knock',
-        text: '咚！咚！两声粗暴的拍门声震得我耳膜发麻。门缝底下那一线暖黄走廊光，被两双黑皮鞋的影子死死切成了几段。',
+        who: '门外陌生人',
+        role: 'who',
+        voice: 'n1_e1_1',
+        text: '咚！咚！「门垫上有湿伞，敲门看看！」——门把手咔哒被猛地试拧！',
       },
       {
-        shake: true,
-        sfx: 'click',
-        text: '咔哒——一阵缓慢而刺耳的金属下压声响起！{warn:门外的人竟然伸手试探性地往下拧了一下门把手！}',
-      },
-      {
+        cam: 'pulse',
         who: '许川',
         role: 'name',
         sfx: 'heartbeat',
         voice: 'n1_e1_2',
-        text: '我的呼吸几乎骤停。黑暗里，{name:许川}顺势将我半护在墙角与他胸膛之间，沾着雨水的手掌轻轻覆上我微颤的唇瓣，滚烫的薄唇几乎贴着我耳廓压出极低的气音：「别抖……你下午换的新锁，救了咱俩一命。」',
+        text: '黑暗里他沾雨的手掌轻覆我唇瓣，贴耳气音滚烫：「别抖……你换的新锁，救了咱俩一命。」',
       },
       {
-        who: '门外陌生人',
-        role: 'who',
-        voice: 'n1_e1_3',
-        text: '门外僵持了足足十秒。终于有人压着火低声骂了一句：「屋里黑得像没人，锁也打不开，那小子肯定早顺消防梯溜了！去楼下车库堵！」',
-      },
-      {
+        bg: 'n1-ep-door.jpg',
+        cam: 'zoom-out',
+        fx: 'dark',
         sfx: 'step',
-        tension: 0.22,
-        text: '杂乱的脚步声跑向楼梯间，声控灯啪地熄灭。世界重新只剩下窗外哗啦啦的雨声，以及近在咫尺、两颗撞得震耳欲聋的心跳。',
+        tension: 0.24,
+        afterStealth: true,
+        scene: '02:32 · 屏息过关',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e1_3b',
+        text: '追兵骂着撤向车库，楼道声控灯啪地熄灭。黑暗中，只剩两颗撞得震耳欲聋的心跳。',
+      },
+      {
+        bg: 'n1-ep-door.jpg',
+        cam: 'zoom-in',
+        fx: 'dark',
+        scene: '02:36 · 门后微光',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e1_3c',
+        text: '门缝透进一线暖黄走廊光，切过他湿透的锁骨。我们背靠木门缓缓滑坐到地板上。',
+        interact: {
+          label: '🧻 扯来干毛巾，凑近替他擦去锁骨上的雨水',
+          sfx: 'heartbeat',
+        },
+      },
+      {
+        bg: 'n1-towel-wrist.jpg',
+        cam: 'closeup',
+        sfx: 'heartbeat',
+        scene: '02:38 · 骤然反扣',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e1_3d',
+        text: '指尖刚擦过他锁骨上冰凉的细银链——一只滚烫的大手骤然反扣住我的手腕！',
       },
       {
         bg: 'n1-end1.jpg',
+        video: 'video/n1-v4-end1.mp4',
         fx: '',
-        scene: '02:38 · 暗室余温',
-        text: '屋里依然不敢开灯。我们背靠木门缓缓滑坐到地板上，门缝底下那线暖黄的走廊光切过他湿透的锁骨。我摸黑扯来一条干毛巾，凑近替他擦掉顺着颈侧往下滑的雨水。',
-      },
-      {
-        text: '湿黑的发梢滴着水，蹭在我白衬衫的领口。我的指尖刚擦过他锁骨上那根冰凉的细银链，一只滚烫的大手突然反手攥住了我的手腕。',
-      },
-      {
+        scene: '02:39 · 暗室余温',
         who: '许川',
         role: 'name',
-        sfx: 'heartbeat',
         voice: 'n1_e1_4',
-        text: '昏暗里，{name:许川}微微倾身凑近，鼻尖几乎抵着我的鼻尖，眼神沉得像要把人吸进去：「{me:林澈}，刚才门外那些人真敢动手——你就不怕我进门先把你怎么样？」',
+        text: '他倾身逼近，鼻尖几乎相抵，眼神深得像漩涡：「{me:林澈}，就不怕我进门先把你怎么样？」',
         choices: [
           {
-            label: '指尖轻轻勾住他颈间的银链：「说实话，昨晚刷到我头像的时候，真一点没心动？」',
+            label: '指尖勾住他颈间银链：「说实话，从大堂撑伞到拍贴机，你真一点没动私心？」',
             branch: [
               {
+                cam: 'pulse',
                 who: '许川',
                 role: 'name',
                 sfx: 'heartbeat',
                 voice: 'n1_e1_5a',
-                text: '他喉结狠狠滚了一下，干脆扣着我的后颈把额头抵上来，湿热的呼吸扫过唇缝：「本来只是冲衣柜里的东西来的。可看到你那张白衬衫照片的时候，确实起了私心——刚刚隔着猫眼看你拆穿我，我满脑子都是怎么把你按在门后堵住嘴。」',
+                text: '他扣着我后颈抵上额头，低哑滚烫：「一开始确实冲旧机来的，可从大堂看你护着相机、在拍贴机里凑近你开始，就已经彻底起了私心——刚在猫眼外，就想把你按门后堵住嘴。」',
               },
               {
                 who: '林澈',
                 role: 'me',
-                text: '还没等我回嘴，他的唇已经带着雨夜的凉意与惊人的热度轻轻压了下来——极克制、却又致命地在唇角碾过一寸，让我整个人耳根烫得发麻。',
+                voice: 'n1_e1_5a2',
+                text: '微凉又滚烫的唇轻轻压下，克制却致命地在唇角碾过一寸，耳根瞬间烧透。',
               },
             ],
           },
           {
-            label: '「手松开。帮你是怕门外那帮人连累我，少自作多情。」',
+            label: '「松手。帮你是怕他们连累我，少自作多情。」',
             branch: [
               {
                 who: '许川',
                 role: 'name',
                 voice: 'n1_e1_5b',
-                text: '他低低笑出声，胸腔震动顺着贴近的衣料传过来，拇指轻轻摩挲着我手腕内侧跳得飞快的脉搏：「嘴这么硬，脉搏怎么跳得比我还快？林摄影师，你耳朵都红透了。」',
+                text: '他胸腔震动着低笑，拇指摩挲我腕间脉搏：「嘴这么硬，脉搏怎么跳得比我还快？林摄影师，耳朵红透了。」',
               },
               {
                 who: '林澈',
                 role: 'me',
-                text: '他没有松手，反而顺势替我理了理被他黑 T 蹭湿的白衬衫领口，温热的指腹若有似无地擦过我喉结，眼神里满是肆无忌惮的纵容。',
+                voice: 'n1_e1_5b2',
+                text: '他顺势替我理好蹭湿的白衬衫领口，温热指腹若有似无地擦过喉结。',
               },
             ],
           },
           {
-            label: '「草稿箱里那个 9021……今晚过去以后，我们还能再见面吗？」',
+            label: '「那个 9021……今晚过去后，还能再见面吗？」',
             branch: [
               {
                 who: '许川',
                 role: 'name',
                 voice: 'n1_e1_5c',
-                text: '他空出另一只手把旧手机里的电话卡干脆折成两半，在昏暗里认真望着我的眼睛，指腹极轻地摩挲过我眼尾：「{code:9021} 的事，你不知道比知道安全。至于见面——这笔账结完，我可没打算放过救过我的小狗。」',
+                text: '他干脆折断旧手机 SIM 卡，指腹轻抚我眼尾：「{code:9021} 不知道才安全。至于见面——我可没打算放过救过我的小狗。」',
               },
               {
                 who: '林澈',
                 role: 'me',
-                text: '他倾身在我发烫的眉骨上极轻地落下一吻，像盖下一个不准反悔的印章。',
+                voice: 'n1_e1_5c2',
+                text: '他倾身在我发烫的眉骨落下一吻，像盖下不准反悔的印章。',
               },
             ],
           },
         ],
       },
       {
+        bg: 'n1-coat-sleep.jpg',
+        cam: 'zoom-out',
         tension: 0.08,
         scene: '04:15 · 门后相依',
-        text: '后面的夜里，谁也没再提门外那些人。他把旧手机里的数据备份完毕、彻底抹除定位，干脆脱下外搭的黑外套罩在我肩上。我们紧挨着坐在门后的黑暗里，直到窗外雨声渐歇，我困得歪头靠在他宽阔的肩头睡了过去。',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e1_6',
+        text: '他抹除旧机定位，把干爽温暖的黑外套罩在我肩上。雨声渐歇，我困得靠在他肩头睡去。',
       },
       {
         bg: 'n1-ep-dawnkey.jpg',
+        cam: 'pan-left',
         fx: '',
         sfx: 'unlock',
         tension: 0.02,
         scene: '06:05 · 破晓之后',
-        text: '再睁眼时，暴雨已经彻底停了。清冷的蓝金色晨光斜斜铺在胡桃木书桌上，我身上还盖着他那件带着淡淡冷松香与雨味的黑色外套。',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e1_7',
+        text: '蓝金色晨光铺满书桌。屋里空无一人，只剩身上披着的黑外套、微潮的白毛巾，和一把银色旧钥匙。',
+        interact: {
+          label: '✉️ 拿起旧钥匙，展开压在底下的手写字条',
+          sfx: 'notify',
+        },
       },
       {
-        text: '屋里空无一人，入户门从外面轻轻合着。书桌靠窗的位置，整整齐齐叠着昨晚那条微潮的白毛巾；毛巾旁边，静静放着一把锃亮的{clue:银色防盗门钥匙}——正是他退租当晚私配的那一把旧钥匙。',
-      },
-      {
+        bg: 'n1-ep-dawnkey.jpg',
+        cam: 'closeup',
         who: '书桌上的字条',
         role: 'doc',
         voice: 'n1_e1_note',
-        text: '旧钥匙还你，虽然早拧不开你的新锁了。外套先放你这儿当押金——等风声彻底散了，来拿外套那天，拍贴机见。这一次，换我正经追你。　—— {name:许川}',
+        insert: {
+          img: 'n1-ep-dawnkey.jpg',
+          tag: '704 书桌 · 破晓留笺',
+          title: '私配旧钥匙 ＋ 押金外套',
+          body: '旧钥匙还你，早拧不开你的新锁了。外套算押金——风声散后，再去拍贴机补一套不藏心事的。　—— 许川',
+        },
+        text: '旧钥匙还你，虽然早拧不开你的新锁了。外套先放你这儿当押金——等风声散了，来拿外套那天，再去拍贴机补一套不藏心事的。这一次，换我正经追你。　—— {name:许川}',
       },
     ],
   },
@@ -1461,15 +2339,31 @@ const endingScripts = [
     steps: [
       {
         bg: 'n1-ep-door.jpg',
+        cam: 'zoom-in',
         fx: 'dark',
-        sfx: 'cabinet',
         tension: 0.88,
         scene: '02:30 · 挂链封门',
-        text: '我不打算把自己的命赌在一个刚认识一天的陌生人嘴上。倒计时跳到最后一刻，我猛地伸手将沉重的{clue:黄铜机械防盗链}死死卡进锁槽！',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e2_0a',
+        text: '绝不把命赌在陌生人嘴上！倒计时最后几秒，我猛地伸手攥住沉重的{clue:黄铜防盗链}！',
+        interact: {
+          label: '⛓️ 狠狠卡死黄铜机械防盗链！',
+          sfx: 'cabinet',
+          shake: true,
+        },
       },
       {
-        sfx: 'send',
-        text: '几乎同时，我在加密旧手机的草稿末尾添上「{code:兰庭公寓 704 · 有人持械上楼}」，狠狠按下发送给 {code:9021 专线} 的键——紧接着用自己的手机一键拨通 {code:110}，按下免提举到门缝边！',
+        bg: 'n1-ep-door.jpg',
+        cam: 'pulse',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e2_0b',
+        text: '同时给草稿箱加上「{code:兰庭 704 持械闯入}」发往 {code:9021 专线}，拨通 {code:110} 开免提举到门缝！',
+        interact: {
+          label: '📡 一键发送 9021 加密证据并拨打 110 免提！',
+          sfx: 'send',
+        },
       },
       {
         who: '门外陌生人',
@@ -1477,43 +2371,61 @@ const endingScripts = [
         shake: true,
         sfx: 'shock',
         voice: 'n1_e2_1',
-        text: '「操！里面报警了，还开了免提！快撤！」杂乱的脚步声在走廊里慌忙调头，争先恐后地朝楼梯间狂奔而去。',
+        text: '「操！报警开免提了！快撤！」——杂乱脚步瞬间惊慌冲进楼梯间！',
       },
       {
-        bg: 'visitor.webp',
+        bg: 'n1-chain-door.jpg',
+        cam: 'zoom-in',
         fx: 'siren',
-        tension: 0.45,
+        tension: 0.42,
         scene: '02:32 · 门缝十厘米',
-        text: '而在防盗链拉出的那道冰冷缝隙外，湿透的{name:许川}没有急着跑，只是隔着猫眼与门缝静静看了我一眼。',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e2_1b',
+        text: '从消防死角避开打手后，{name:许川}回到绷直的黄铜防盗链外，隔着十厘米门缝静静看我。',
       },
       {
+        bg: 'n1-chain-door.jpg',
+        cam: 'closeup',
         who: '许川',
         role: 'name',
         voice: 'n1_e2_2',
-        text: '他眼底没有半点被坏事的怨恨，反而掠过一丝极浅、近乎赞许的笑意：「干得漂亮，{me:林澈}。又换锁又报警，比我想象的清醒多了。」',
+        text: '红蓝警灯微光掠过他眼底，没有怨恨反而带着赞许浅笑：「干得漂亮，{me:林澈}。比我想象的清醒多了。」',
       },
       {
         sfx: 'step',
-        text: '远处街道已经传来由远及近的尖锐警笛声。他弯腰收起门垫上滴水的黑伞，利落地转身没入了消防楼梯间的阴影里。',
+        cam: 'zoom-out',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e2_2b',
+        text: '警笛由远及近。他弯腰提起滴水黑伞，利落隐进楼梯间暗影。',
       },
       {
-        bg: 'n1-end2.jpg',
+        bg: 'n1-ep-door.jpg',
+        darkBg: true,
+        cam: 'pulse',
         fx: 'siren',
         tension: 0.2,
-        scene: '03:15 · 红蓝警灯',
-        text: '三分钟后，红蓝警灯映亮整条湿漉漉的街道。夜班保安和几名神色极其凝重的便衣警员先后赶到了 {code:704}。',
+        scene: '03:15 · 深夜红蓝警灯',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e2_2c',
+        text: '三分钟后，红蓝警灯映亮整条雨街。几名神色凝重的便衣迅速赶到 {code:704}。',
       },
       {
-        text: '奇怪的是，当我把衣柜里那台碎屏旧手机交出去、顺口提起草稿箱里的 {code:9021 专线} 时，带队便衣的脸色骤然一沉，立刻用信号屏蔽袋单独封存了手机，只反复叮嘱我今晚的事不要外传。',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e2_2d',
+        text: '听到 {code:9021 专线}，带队警官脸色骤沉，立刻用屏蔽袋单独封存了碎屏旧机。',
         choices: [
           {
-            label: '「那位叫许川的前租客……他是通缉犯吗？」',
+            label: '「前租客许川……他是通缉犯吗？」',
             branch: [
               {
                 who: '带队警官',
                 role: 'doc',
                 voice: 'n1_e2_3a',
-                text: '他合上笔录本，停顿了两秒才平静地看着我：「他不是通缉犯。其余的，超出你作为报案人的知情范围了。」',
+                text: '他合上笔录本静看我两秒：「他不是通缉犯。其余的，超出你的知情范围了。」',
               },
             ],
           },
@@ -1524,73 +2436,122 @@ const endingScripts = [
                 who: '带队警官',
                 role: 'doc',
                 voice: 'n1_e2_3b',
-                text: '警官眼神一凛，迅速拍下照片留档，低声提醒我：「最近离夜城商业中心地下三层远一点，那边正在清查。」',
+                text: '警官眼神一凛拍照留档：「最近离商业中心 B3 远一点，那边已列入停业排查名单。」',
               },
             ],
           },
         ],
       },
       {
+        bg: 'n1-end2.jpg',
+        video: 'video/n1-v5-end2.mp4',
         fx: '',
-        tension: 0.03,
+        tension: 0.04,
         scene: '06:00 · 雨过天晴',
-        text: '清晨六点，暴雨彻底散去。楼下马路上的红蓝警灯缓缓退进朦胧的晨雾里。',
-      },
-      {
-        text: '屋里重新归于寂静。黄铜防盗链还稳稳挂在门上，我正准备去洗把脸，余光忽然扫到门缝底下的小水洼旁，静静躺着一张不知何时被塞进来的对折湿纸条。',
+        who: '林澈',
+        role: 'me',
+        voice: 'n1_e2_4b',
+        text: '清晨六点，暴雨散去。红蓝警灯缓缓退进晨雾——门缝水洼旁，静静躺着一张对折的湿纸条。',
+        interact: {
+          label: '📄 弯腰拾起并展开门缝下的湿纸条',
+          sfx: 'notify',
+        },
       },
       {
         who: '门缝下的湿纸条',
         role: 'doc',
-        sfx: 'notify',
         voice: 'n1_e2_note',
-        text: '够冷静，林摄影师。记住，别轻易相信夜城里主动靠近你的陌生人——尤其是牵扯到 {code:0719} 的地方。{clue:B3 泳馆水太深，别一个人去}。另外，欠你的拍贴机合照我记着账。　—— {name:许川}',
+        insert: {
+          img: 'card.webp',
+          tag: '704 门缝 · 清晨湿纸条',
+          title: '来自 X.C. 的警告',
+          body: '够冷静，林摄影师。别轻易信主动靠近你的陌生人——B3 泳馆 0719 水太深，别一个人去。今晚拍贴机合照我留了底片。　—— 许川',
+        },
+        text: '够冷静，林摄影师。记住，别轻易相信夜城里主动靠近你的陌生人——{clue:B3 泳馆 0719 水太深，别一个人去}。今晚拍贴机合照，我偷偷留了底片。　—— {name:许川}',
       },
     ],
   },
 ]
 
-function ending(index) {
+function ending(index, skipDoorStealth = false) {
   stopCrisis()
+  stopThreatClock()
+  closeNight1Mini()
   record('ending1' + index)
   const data = endingScripts[index]
+  const stealthCut = index === 1 && skipDoorStealth ? data.steps.findIndex((s) => s.afterStealth) : -1
+  const rawSteps = stealthCut >= 0 ? data.steps.slice(stealthCut) : data.steps
+  const steps = rawSteps.map((s) =>
+    s.choices
+      ? {
+          ...s,
+          choices: s.choices.map((c) => {
+            if (index === 2 && c.label.includes('B3 泳馆 0719')) {
+              const label =
+                state.card && state.box
+                  ? '「我在箱底和旧书里还翻出了 B3 泳馆 0719 的卡和钥匙……」'
+                  : state.card
+                    ? '「我在床头旧书里还翻出了一张 B3 泳馆 0719 的旧卡……」'
+                    : state.box
+                      ? '「我在前租客纸箱底还翻出了一把 B3 泳馆 0719 的红牌钥匙……」'
+                      : '「旧手机短信里还提到老K 盯上了 B3 泳馆和 0719，那边出什么事了？」'
+              return { ...c, label }
+            }
+            return c
+          }),
+        }
+      : s,
+  )
+  const reachedCrisis = state.confrontRound >= 2 && state.patience > 0
+  const actions = []
+  if (reachedCrisis) actions.push(['回到 25 秒终极危机抉择', startCrisis, true])
+  actions.push([
+    '重玩猫眼追问 & 证物拍牌（逆转对峙）',
+    () => {
+      state.patience = 3
+      sound.tension(0.84)
+      startConfrontation(0)
+    },
+    !reachedCrisis,
+  ])
+  actions.push(
+    ['重玩「放狼入室」客厅心理博弈分支', () => launchRoomDuel(), false],
+    ['重玩门后 16 秒三波屏息躲藏', () => launchDarkDoorHold(), false],
+    ['重看「雨后咖啡馆」交心约会', () => startCafeDate(true), false],
+    ['重玩「复古拍贴机」真动作双人抓拍', () => startPhotoboothDate(true), false],
+    ['重看「许川 704 前史」三段回溯', () => playBackstoryTheater(true), false],
+    ['重玩碎屏手机 & CCTV 双帧取证', () => openSyndicateTape(true), false],
+    ['重玩摄影师双轴叠图 & 暗角抓拍', () => openPhotoInspector(true), false],
+    ['返回 3D 房间补查证物', () => room(), false],
+    [
+      '前往第二夜 · 夜泳',
+      () => {
+        home()
+        select(2)
+      },
+      false,
+    ],
+    ['返回封面', home, false],
+  )
   playCinema({
+    portrait: 'n1-peephole.jpg',
     tag: '第一夜  ·  结局 ' + ['一', '二', '三'][index] + ' / 三',
     title: data.title,
     subtitle: data.subtitle,
-    steps: data.steps,
-    actions: [
-      ['回到 25 秒危机抉择', startCrisis, true],
-      [
-        '重玩猫眼谎言指证',
-        () => {
-          state.patience = 3
-          sound.tension(0.84)
-          startConfrontation(0)
-        },
-      ],
-      ['返回房间补查证物', () => room()],
-      [
-        '前往第二夜 · 夜泳',
-        () => {
-          home()
-          select(2)
-        },
-      ],
-      ['返回封面', home],
-    ],
+    steps,
+    actions,
   })
 }
 function night1Notes() {
   const lines = [
-    '我是{me:林澈}，25 岁自由摄影师，今天刚搬进{code:兰庭公寓 704}，下午第一时间就{clue:换了全新的防盗门锁芯}。',
+    '我是{me:林澈}，25 岁自由摄影师，昨天刚搬进{code:兰庭公寓 704}，下午第一时间就{clue:换了全新的防盗门锁芯}。',
   ]
   if (state.stage !== 'window')
     lines.push('落地窗内侧有前租客留下的旧掌印；卧室深处传来震动，手机蓝牙搜到了近距离设备 {code:XC-704}。')
   if (state.doorScratched) lines.push('入户门新锁芯边缘有崭新的金属划痕——有人刚才拿旧钥匙插进来硬拧过！')
   if (state.photo)
     lines.push(
-      '书桌相框背后藏着两张单据：{name:许川}是 {code:704} 上一任租客（{code:7 月 19 日}退租），且退租当晚在五金店{warn:私配了旧门钥匙}。因为我下午换了新锁，他进不来才装网友哄我开门！',
+      '书桌相框背后藏着两张单据：{name:许川}是 {code:704} 上一任租客（{code:7 月 19 日}退租），且退租前就在五金店{warn:私配了旧门钥匙}。因为我昨天换了新锁，他进不来才用附近的人配对试探，今晚逼急了哄我开门！',
     )
   if (state.card)
     lines.push('床头旧书里夹着一张 {code:0719} 蓝色泳馆卡，背面铅笔写着「B3 泳馆 · 0719 柜，停电后取」。')
@@ -1601,6 +2562,10 @@ function night1Notes() {
   if (state.unlockedPhone)
     lines.push(
       '密码 {code:1904} 解锁成功：{who:老K} 催促 {code:02:30} 前交出 {code:0719} 交易录像与账本；草稿箱里有发给 {code:9021 专线} 的举报名单。',
+    )
+  if (state.capturedTape)
+    lines.push(
+      '★ 已从偷拍录像定格抓拍【老K 暗室交易铁证照】——猫眼对峙解锁黄金王牌证物，门后屏息躲藏获得镇定加成！',
     )
   inspect('林澈  /  调查手记', '第一夜 · 附近的人', lines, [
     ['继续调查', () => room()],
@@ -1614,12 +2579,19 @@ function visit(id) {
   if (id === 'desk') desk()
   if (id === 'door') door()
   if (id === 'bed') {
+    if (state.stage === 'window') {
+      return inspect('床头柜  /  两本旧书', '前租客落下的旧书', [
+        '暖黄台灯旁叠着两本前租客没带走的旧书。刚搬完家还没空翻——先去落地窗边看看对面楼吧。',
+      ])
+    }
     state.card = true
     record('card')
+    sound.speak('n1_spot_bed')
     inspect(
       '床头柜  /  两本旧书',
       '书页里滑出的蓝卡',
       [
+        '@ 关键数字线索｜B3 泳馆「0719 柜 · 停电后取」（密码线索之一）',
         '暖黄台灯旁叠着两本上一任租客走得太急落下的旧书。我顺手翻开底下那本，一张磨损的蓝绿色卡片从书页间滑了出来。',
         '卡片右上角印着醒目的 {code:0719} 和双波浪图标，边角沾着早已干涸的水渍，背面印着「{clue:夜城商业中心 B3 泳馆}」。',
         '卡背空白处，有人用铅笔极轻地写了一行字：{clue:0719 柜 · 停电后取}。',
@@ -1629,12 +2601,19 @@ function visit(id) {
     )
   }
   if (id === 'boxes') {
+    if (state.stage === 'window') {
+      return inspect('墙角纸箱  /  未拆封杂物', '前租客遗留纸箱', [
+        '墙角堆着三只贴着中介便签的纸箱。等会儿再翻吧——先去落地窗边确认一下情况。',
+      ])
+    }
     state.box = true
     record('key')
+    sound.speak('n1_spot_boxes')
     inspect(
       '墙角纸箱  /  前租客遗留杂物',
       '0719 红牌黄铜钥匙',
       [
+        '@ 关键证物｜0719 红牌黄铜钥匙（对应 B3 泳馆储物柜 · 密码线索之一）',
         '门口墙边堆着三只纸箱。最上面那只贴着中介写的白便签：「{clue:704 前租客遗留杂物，一周无人认领可弃}」。',
         '我掀开松开的封条往里翻了翻，大多是没带走的旧杂志和衣架；最底下卡着一把沉甸甸的旧黄铜钥匙，拴着醒目的红塑料牌：{code:0719}。',
         '看来这把钥匙，就是对应地下三层那个 {clue:0719 储物柜} 的。',
@@ -1646,7 +2625,12 @@ function visit(id) {
 }
 function home() {
   stopCrisis()
+  stopThreatClock()
   stopCinema()
+  closeNight1Mini()
+  clearChatTimers()
+  setPhoneTime('02:17')
+  $('phone')?.classList.remove('phone-storm')
   opening++
   clearTimeout(delay)
   document.body.classList.remove('scanning', 'has-ending-cg')
@@ -1703,11 +2687,24 @@ addEventListener('hashchange', () => {
 $('start').onclick = start
 $('invitation').onclick = start
 $('task').onclick = () => {
+  sound.play('click')
   if (document.body.classList.contains('diving')) {
     $('tips').textContent = '水下潜行禁止自动导航！请用 WASD / 摇杆亲自游向目标，红光时屏息静止，安全时按空格换气。'
     return
   }
-  world.walk(currentChapter ? currentChapter.target() : night1Target()[1])
+  if (!currentChapter && state?.stage === 'locate' && !state.opened) {
+    $('tips').textContent = '已关闭自动寻路！请用 WASD / 摇杆在卧室四处走动，跟着顶部蓝牙信号强弱亲自找出震动源！'
+    return
+  }
+  if (!currentChapter) {
+    $('tips').textContent = '已关闭自动寻路！请用 WASD / 摇杆亲自走近房间里的可疑家具（靠近亮绿框后点击或按 E 调查）'
+    return
+  }
+  if (document.body.dataset.chapter === '2') {
+    $('tips').textContent = '已关闭自动寻路！请用 WASD / 摇杆沿泳池边亲自走动排查，靠近绿框即可调查！'
+    return
+  }
+  world.walk(currentChapter.target())
 }
 $('mobile').onclick = () =>
   chat([], [

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>夜城异闻录 · Grok TTS 短剧试音对比</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 28px 18px 60px;
+        background: #061018;
+        color: #e6f4f8;
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0 0 8px;
+        letter-spacing: 0.08em;
+      }
+      .sub {
+        color: #93bbc7;
+        font-size: 14px;
+        margin: 0 0 24px;
+        line-height: 1.6;
+      }
+      .card {
+        background: rgba(12, 30, 44, 0.9);
+        border: 1px solid rgba(135, 224, 245, 0.25);
+        border-radius: 14px;
+        padding: 18px 20px;
+        margin-bottom: 14px;
+      }
+      .card.compare {
+        border-color: rgba(255, 130, 138, 0.35);
+        background: rgba(34, 16, 24, 0.72);
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .role {
+        font-size: 16px;
+        font-weight: 600;
+        color: #7eeeff;
+      }
+      .compare .role {
+        color: #ff9aa2;
+      }
+      .tag {
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(126, 238, 255, 0.14);
+        border: 1px solid rgba(126, 238, 255, 0.35);
+        color: #c8f6ff;
+      }
+      .line {
+        font-size: 14px;
+        line-height: 1.7;
+        color: #cfe4ec;
+        margin: 0 0 12px;
+      }
+      audio {
+        width: 100%;
+        height: 40px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Grok TTS Enriched 短剧试音室</h1>
+      <p class="sub">
+        以下 4 条由本地 <code>grok</code> CLI 调用 Grok TTS 生成（全男声 + 气声/轻笑/倒吸气/停顿标记），末尾附 1 条旧版 Edge TTS 作直接对比。
+      </p>
+
+      <section class="card">
+        <div class="head">
+          <span class="role">① 林澈 · 短剧口语内心戏 OS（约 19.5s）</span>
+          <span class="tag">[gasp] + [pause] + &lt;soft&gt;</span>
+        </div>
+        <p class="line">
+          「[gasp] 等等……退租押金条上是许川的名字？还有一张五金店小票，七月十九号退租前两小时，他私配了一把七零四旧钥匙！[pause] 怪不得昨晚我刚换新锁他拧不开，故意用附近的人钓我……&lt;soft&gt;今晚他是冲屋里东西来的！&lt;/soft&gt;」
+        </p>
+        <audio controls preload="metadata" src="/voice/audition/linche_os.mp3"></audio>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <span class="role">② 许川 · 猫眼低笑 + 门后贴耳低语（约 9.0s）</span>
+          <span class="tag">[chuckle] + [pause] + &lt;whisper&gt;</span>
+        </div>
+        <p class="line">
+          「[chuckle] 阿澈，开下门？别怕，真不是坏人。[pause] &lt;whisper&gt;别抖……你昨天换的新锁，救了咱俩一命。&lt;/whisper&gt;」
+        </p>
+        <audio controls preload="metadata" src="/voice/audition/xuchuan_whisper.mp3"></audio>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <span class="role">③ 周凛（假周野）· 泳池私教挑逗 + 危急指令（约 15.1s）</span>
+          <span class="tag">[chuckle] + [pause]</span>
+        </div>
+        <p class="line">
+          「[chuckle] 林摄影师，你这哪像来学深潜的，整个人抖得跟掉进水里的小狗似的。[pause] 听好，外面那帮人拿我的照片专门抓我。我引开他们，你潜下去把七号口的铁证摸出来！」
+        </p>
+        <audio controls preload="metadata" src="/voice/audition/zhoulin_tease.mp3"></audio>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <span class="role">④ 老K 打手 · 破门搜查喊话（约 9.6s）</span>
+          <span class="tag">粗声压迫 + [pause]</span>
+        </div>
+        <p class="line">
+          「封死安全出口！老K说了，活要见周凛，死要见那枚U盘！[pause] 屋里黑得像没人，去楼下车库堵！」
+        </p>
+        <audio controls preload="metadata" src="/voice/audition/thug_shout.mp3"></audio>
+      </section>
+
+      <section class="card compare">
+        <div class="head">
+          <span class="role">对照：旧版 Edge TTS（n1_door_0.mp3）</span>
+          <span class="tag">原仓库播报腔对照</span>
+        </div>
+        <p class="line">原版猫眼第一句，方便直接听出情绪和气声差距。</p>
+        <audio controls preload="metadata" src="/voice/n1_door_0.mp3"></audio>
+      </section>
+    </main>
+  </body>
+</html>

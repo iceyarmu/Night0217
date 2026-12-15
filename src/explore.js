@@ -135,28 +135,44 @@ export function explore(visit, updateDistance) {
     stride = 0,
     nextStep = 0
   const paused = () => document.querySelector('dialog[open]') !== null
+  function spotReach(id) {
+    const s = area.spots[id]
+    const [tx, , tz] = s.at
+    const dAt = Math.hypot(pos.x - tx, pos.z - tz)
+    const dStand = s.stand ? Math.hypot(pos.x - s.stand[0], pos.z - s.stand[1]) : dAt
+    const dist = Math.min(dAt, dStand)
+    if (area === water) return { ok: dAt <= 3.4, dist: dAt }
+    if (area === apartment) return { ok: dStand <= 1.85 || dAt <= 2.35, dist }
+    if (area === deck) return { ok: dStand <= 2.6 || dAt <= 4.1, dist }
+    return { ok: true, dist: 0 }
+  }
   function walk(id) {
     if (!enabled || !area?.spots[id] || paused()) return
-    if (!gl) {
+    if (!gl || area.fixed) {
       visit(id)
       return
     }
-    // Underwater stealth dive: forbid long-range auto-swim cheating; player must swim near first!
-    if (area === water) {
-      const [tx, , tz] = area.spots[id].at
-      const d = Math.hypot(pos.x - tx, pos.z - tz)
-      if (d > 3.4) {
+    if (tracking && id === 'closet') {
+      const distC = Math.hypot(pos.x + 1.81, pos.z - 4.9)
+      if (distC > 2.35) {
         const tipsEl = $('tips')
         if (tipsEl)
-          tipsEl.textContent =
-            '距离目标还有 ' + d.toFixed(1) + ' 米！请用 WASD / 摇杆亲自游近再点击（红光扫过时停下屏息）'
+          tipsEl.textContent = '请用 WASD / 摇杆在卧室里移动，跟着顶部蓝牙信号强度亲自找出震动源！'
         return
       }
-      visit(id)
+    }
+    const { ok, dist } = spotReach(id)
+    if (!ok) {
+      const tipsEl = $('tips')
+      if (tipsEl) {
+        tipsEl.textContent =
+          area === water
+            ? '距离目标还有 ' + dist.toFixed(1) + 'm！请用 WASD / 摇杆亲自游近再点击（红光扫过时停下屏息）'
+            : '距离「' + area.spots[id].name + '」还有 ' + dist.toFixed(1) + 'm · 请用 WASD / 摇杆亲自走近调查'
+      }
       return
     }
-    route = area.fixed ? [area.spawn] : path(area, [pos.x, pos.z], area.spots[id].stand, opened)
-    goal = route.length ? id : null
+    visit(id)
   }
   function look(dx, dy) {
     goal = null
@@ -265,8 +281,14 @@ export function explore(visit, updateDistance) {
     cam.updateMatrixWorld()
     let min = Infinity
     closest = null
+    const closetDist = Math.hypot(pos.x + 1.81, pos.z - 4.9)
     for (const { el, point, id } of labels) {
-      el.classList.toggle('primary', id === focus)
+      el.classList.toggle('primary', id === focus && !tracking && area !== deck && area !== apartment)
+      // During Bluetooth hunt, keep the wardrobe marker completely hidden until the player walks right up to it!
+      if (tracking && id === 'closet' && closetDist > 2.35) {
+        el.hidden = true
+        continue
+      }
       if (area === water) {
         el.hidden = id !== (focus === 'seven' ? 'seven' : 'goggles')
         if (el.hidden) continue
@@ -277,6 +299,18 @@ export function explore(visit, updateDistance) {
             area.spots[id].name + (horiz <= 3.4 ? ' · 点击调查 [E]' : ' · ' + horiz.toFixed(1) + 'm')
         }
         el.classList.toggle('in-reach', horiz <= 3.4)
+      } else if (!area.fixed) {
+        const { ok, dist } = spotReach(id)
+        const span = el.querySelector('span')
+        if (span) {
+          if (tracking && id === 'closet') {
+            span.textContent = '📶 信号锁定！衣柜 · 点击打开 [E]'
+          } else {
+            span.textContent =
+              area.spots[id].name + (ok ? ' · 点击调查 [E]' : ' · ' + dist.toFixed(1) + 'm')
+          }
+        }
+        el.classList.toggle('in-reach', ok)
       }
       if (!gl) continue
       v.copy(point).project(cam)
@@ -292,7 +326,7 @@ export function explore(visit, updateDistance) {
         closest = id
       }
     }
-    if (tracking) updateDistance(Math.hypot(pos.x + 1.81, pos.z - 4.9))
+    if (tracking) updateDistance(closetDist)
   }
   function frame(time) {
     requestAnimationFrame(frame)

@@ -813,8 +813,8 @@ dialog p {
 }
 #visitor {
   background:
-    linear-gradient(90deg, #040811 0%, transparent 35%, #020910 92%),
-    url(/visitor.webp) 29% 21% / auto max(112vh, 59vw) no-repeat,
+    linear-gradient(90deg, #040811 0%, transparent 32%, #020910e6 78%, #020910 95%),
+    url(/n1-peephole.jpg) 34% center / cover no-repeat,
     #030910;
   animation: fade 1s;
 }
@@ -923,7 +923,7 @@ form button {
   #visitor {
     background:
       linear-gradient(0deg, #030810 13%, #030810cc 42%, transparent 74%),
-      url(/visitor.webp) center top / auto max(80vh, 137vw) no-repeat,
+      url(/n1-peephole.jpg) center top / cover no-repeat,
       #030910;
   }
   body:is([data-view='visit'], [data-view='ending']) #story {

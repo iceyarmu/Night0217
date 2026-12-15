@@ -236,9 +236,20 @@ function mute(value) {
   }
 }
 
+// Night 1 script was rewritten into short-drama format & 4-phrase peephole duel;
+// mute outdated draft n1_*.mp3 clips until the unified Chinese acting TTS pack is recorded
+// so audio never contradicts subtitles or 404-ducks ambient rain.
+const MUTE_OUTDATED_N1_TTS = true
+
+function hasVoice(id) {
+  if (!id) return false
+  if (MUTE_OUTDATED_N1_TTS && id.startsWith('n1_')) return false
+  return true
+}
+
 function stopVoice() {
   if (speech) {
-    speech.onended = speech.onerror = null
+    speech.onplaying = speech.onended = speech.onerror = null
     speech.pause()
     speech.currentTime = 0
   }
@@ -250,16 +261,20 @@ function stopVoice() {
 
 function speak(id) {
   stopVoice()
-  if (!id || muted) return
+  if (!id || muted || !hasVoice(id)) return
   if (!speech) speech = new Audio()
   speech.muted = muted
   speech.volume = 0.96
   speech.src = '/voice/' + id + '.mp3'
-  speaking = true
-  syncMaster(0.12)
   const finish = () => {
-    speaking = false
-    syncMaster(0.25)
+    if (speaking) {
+      speaking = false
+      syncMaster(0.25)
+    }
+  }
+  speech.onplaying = () => {
+    speaking = true
+    syncMaster(0.12)
   }
   speech.onended = finish
   speech.onerror = finish
@@ -413,7 +428,20 @@ function play(name) {
       voice(0.093, 1810, 860, 0.34, 0.16, 0.004, 2)
       tap(0.25, 1.3)
       break
+    case 'camera':
+      voice(0, 2600, 920, 0.28, 0.045, 0.001, 2.2)
+      voice(0.055, 1900, 680, 0.24, 0.06, 0.001, 1.8)
+      tap(0.02, 1.15)
+      break
+    case 'scan':
+      voice(0, 520, 1180, 0.14, 0.34, 0.02, 1.6)
+      voice(0.14, 780, 1560, 0.1, 0.36, 0.02, 1.8)
+      break
   }
 }
 
-export const sound = { start, mute, tension, play, environment, speak, stopVoice }
+function isSpeaking() {
+  return speaking
+}
+
+export const sound = { start, mute, tension, play, environment, speak, stopVoice, isSpeaking, hasVoice }
