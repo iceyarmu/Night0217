@@ -71,7 +71,8 @@ export const water = {
 export function blocked(area, x, z, open) {
   const [minX, maxX, minZ, maxZ] = area.bounds
   if (x < minX || x > maxX || z < minZ || z > maxZ) return true
-  if (open && area === apartment && x < -0.27 && z > 3.46) return true
+  // Wardrobe doors swing outward slightly but must never trap the player inside a sudden hitbox!
+  if (open && area === apartment && x < -0.55 && z > 4.22) return true
   return area.obstacles.some(
     ([left, right, top, bottom]) =>
       x > left - 0.19 && x < right + 0.19 && z > top - 0.19 && z < bottom + 0.19,

@@ -238,8 +238,19 @@ export function explore(visit, updateDistance) {
       const k = (dt * speed) / Math.max(1, Math.hypot(dx, dz))
       const x = pos.x + k * (dx * Math.cos(yaw) + dz * Math.sin(yaw))
       const z = pos.z + k * (dz * Math.cos(yaw) - dx * Math.sin(yaw))
+      const currentlyStuck = blocked(area, pos.x, pos.z, opened)
       if (!blocked(area, x, pos.z, opened)) pos.x = x
+      else if (currentlyStuck) {
+        const curDist = Math.hypot(pos.x - area.spawn[0], pos.z - area.spawn[1])
+        const nextDist = Math.hypot(x - area.spawn[0], pos.z - area.spawn[1])
+        if (nextDist < curDist) pos.x = x
+      }
       if (!blocked(area, pos.x, z, opened)) pos.z = z
+      else if (currentlyStuck) {
+        const curDist = Math.hypot(pos.x - area.spawn[0], pos.z - area.spawn[1])
+        const nextDist = Math.hypot(pos.x - area.spawn[0], z - area.spawn[1])
+        if (nextDist < curDist) pos.z = z
+      }
     }
     if (goal) {
       const [x, y, z] = area.spots[goal].at

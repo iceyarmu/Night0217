@@ -4,12 +4,13 @@ import { buildDesk } from './desk.js'
 
 // These are the points a player can inspect, and comfortable viewing positions.
 export const spots = {
+  bathroom: { name: '浴室', at: [3.35, 1.32, 2.55], stand: [2.15, 2.55] },
+  bed: { name: '床头相机', at: [-3.04, 0.8, -1.68], stand: [-1.78, -1.83] },
+  closet: { name: '衣柜底板', at: [-1.81, 0.65, 4.58], stand: [-1.78, 3.35] },
   window: { name: '落地窗', at: [0, 1.4, -2.9], stand: [0, -1.85] },
-  desk: { name: '书桌', at: [3.04, 1.02, -0.64], stand: [1.63, -0.53] },
-  closet: { name: '衣柜', at: [-1.81, 1.18, 4.58], stand: [-1.78, 3.29] },
   door: { name: '入户门', at: [1.15, 1.5, 5.37], stand: [1.15, 4.28] },
-  bed: { name: '床头柜', at: [-3.04, 0.8, -1.68], stand: [-1.78, -1.83] },
-  boxes: { name: '搬家纸箱', at: [-3.04, 0.72, 2.19], stand: [-1.73, 2.08] },
+  desk: { name: '书桌', at: [3.04, 1.02, -0.64], stand: [1.63, -0.53] },
+  boxes: { name: '未拆纸箱', at: [-3.04, 0.72, 2.19], stand: [-1.73, 2.08] },
 }
 
 export const obstacles = [
@@ -291,7 +292,31 @@ export function buildRoom(scene) {
     -Math.PI / 2,
   )
   box(0xbfbbaa, 2.07, 1.32, 5.46, 0.16, 0.16, 0.07)
-  box(0x8a8b85, 2.07, 1.32, 5.42, 0.105, 0.105, 0.037)
+  box(iron, 2.07, 1.32, 5.42, 0.105, 0.105, 0.037)
+  // Bathroom door on the east wall with cold blue-white light spilling underneath.
+  const bathGlow = glow(0xc7f1ff)
+  box(walnut, 3.45, 1.15, 2.55, 0.08, 2.26, 0.96)
+  box(0x23333f, 3.42, 1.15, 2.55, 0.04, 2.12, 0.84)
+  box(chrome, 3.38, 1.04, 2.24, 0.06, 0.035, 0.14)
+  box(bathGlow, 3.42, 0.018, 2.55, 0.04, 0.02, 0.84)
+  light(0x8fe6ff, 1.9, 3.6, 2.85, 1.1, 2.55)
+  panel(
+    new T.MeshBasicMaterial({
+      color: 0x8de9ff,
+      transparent: true,
+      map: halo,
+      opacity: 0.42,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    }),
+    3.1,
+    0.011,
+    2.55,
+    1.15,
+    1.45,
+    0,
+    -Math.PI / 2,
+  )
   box(iron, 1.17, 2.81, 4.3, 0.49, 0.095, 0.49)
   box(amber, 1.17, 2.752, 4.3, 0.413, 0.031, 0.413)
   box(walnut, 2.92, 0.49, 5.25, 1.13, 0.97, 0.5)
@@ -368,7 +393,7 @@ export function buildRoom(scene) {
   lcd.fillRect(10, 200, 236, 83)
   lcd.fillStyle = '#091320'
   lcd.font = '24px sans-serif'
-  lcd.fillText('加密短信 · 3条未读', 128, 249)
+  lcd.fillText('未知来电 · 02:18', 128, 249)
   const screenMap = new T.CanvasTexture(screen)
   screenMap.colorSpace = T.SRGBColorSpace
   box(iron, -1.81, 0.931, 4.91, 0.138, 0.25, 0.02).rotation.x = 0.32
