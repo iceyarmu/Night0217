@@ -124,8 +124,8 @@ body[data-shot='twins'] #options button {
   body[data-shot] #story {
     width: 100%;
     max-width: 100%;
-    margin: 0 0 2vh;
-    padding: 42px 6vw 20px;
+    margin: 0;
+    padding: 38px max(6vw, var(--safe-right)) max(20px, var(--safe-bottom)) max(6vw, var(--safe-left));
     max-height: 71dvh;
     background: linear-gradient(transparent, #030810ed 17%, #030810);
   }
@@ -159,7 +159,7 @@ body[data-shot='twins'] #options button {
 @media (max-height: 540px) and (orientation: landscape) {
   body[data-shot] #story {
     max-height: 85dvh;
-    padding: 14px 12px;
+    padding: 14px max(12px, var(--safe-right)) max(14px, var(--safe-bottom)) max(12px, var(--safe-left));
   }
   body[data-shot='twins'] #story {
     max-height: 64dvh;

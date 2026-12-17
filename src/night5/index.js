@@ -252,8 +252,24 @@ export function create({ model, room, inspect, panel, finish, record }) {
       sound.play('unlock')
       recordings()
     }
+    const row = document.createElement('div')
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;margin:8px 0'
+    for (const delta of [-1, 1]) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.textContent = delta < 0 ? '−' : '+'
+      btn.setAttribute('aria-label', delta < 0 ? '减一分钟' : '加一分钟')
+      btn.style.cssText =
+        'font-size:22px;min-width:44px;min-height:44px;border:1px solid #567375;border-radius:8px;flex:none'
+      btn.onclick = () => {
+        dial.value = String(Math.max(0, Math.min(30, Number(dial.value) + delta)))
+        readTime()
+      }
+      row.append(btn)
+    }
+    row.insertBefore(dial, row.lastChild)
     dial.oninput = readTime
-    box.append(display, dial, info)
+    box.append(display, row, info)
     document.getElementById('text').append(box)
     readTime()
   }

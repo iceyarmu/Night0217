@@ -2,6 +2,8 @@ import { sound } from './sound.js'
 import { found, record, openArchive } from './archive.js'
 
 const $ = (id) => document.getElementById(id)
+const BASE_URL = (import.meta.env && import.meta.env.BASE_URL) || './'
+const asset = (p) => BASE_URL + String(p).replace(/^\/+/, '')
 
 const boardLines = [
   '! 【安全须知】 01 本池共设六条泳道，凌晨闭馆后全馆清场。｜ 02 非工作人员严禁擅入深水机房与循环检修区。｜ 03 逾期未取失物，统一暂存至 {code:0719} 储物柜。',
@@ -232,7 +234,7 @@ export function nightSwim({
 
     overlay.innerHTML = `
       <div class="mini-card">
-        <img class="mini-bg" src="/n2-lesson.jpg" alt="泳池换气私教课" />
+        <img class="mini-bg" src="${asset('n2-lesson.jpg')}" alt="泳池换气私教课" />
         <div class="mini-head">
           <span class="mini-tag">第一幕 · 晚班游泳私教课挑战</span>
           <span class="mini-score" id="rScore">第 1 / 5 轮 · 命中 0 次</span>
@@ -246,7 +248,7 @@ export function nightSwim({
           </div>
           <div class="rhythm-feedback" id="rFeed">盯着光点滑入高亮区间，默数节拍再抬头换气！</div>
           <div class="mini-actions" id="rActions">
-            <button class="mini-btn" id="rHitBtn">吸气换气！（空格 Space）</button>
+            <button class="mini-btn" id="rHitBtn">吸气换气！<kbd>Space</kbd></button>
           </div>
         </div>
       </div>
@@ -964,7 +966,7 @@ export function nightSwim({
           </div>
           <div class="rhythm-feedback" id="pryFeed">撬开进度 0 / 5 · 盯紧上方手电光柱，绿区果断发力！</div>
           <div class="mini-actions">
-            <button class="mini-btn" id="pryBtn">🟢 暗影发力撬盖！（Space / 点击）</button>
+            <button class="mini-btn" id="pryBtn">🟢 暗影发力撬盖！<kbd>Space</kbd></button>
           </div>
         </div>
       </div>
@@ -1128,8 +1130,8 @@ export function nightSwim({
         rec: 'FLASHBACK 01 / 03 · 半年前 · 地下拳馆休息室 · 赛前 20 分钟',
         title: '一 · 拒打假拳',
         tagline: '幕后庄家「老K」甩钱逼周凛第二回合放水认输，被当场推回拒绝',
-        video: '/video/n2-fb1-fix.mp4',
-        poster: '/nightpool.webp',
+        video: asset('video/n2-fb1-fix.mp4'),
+        poster: asset('nightpool.webp'),
         cctv: false,
         voice: 'n2_usb_1',
         sub: '周凛原本是夜城地下拳场连胜的拳手。半年前重头赛前二十分钟，幕后庄家老K在暗网重注压他输，甩出厚厚现金逼他在第二回合假装倒地放水——周凛冷脸推回钞票、勒紧缠手绷带，断了老K几百万的地下黑盘财路。',
@@ -1139,8 +1141,8 @@ export function nightSwim({
         rec: 'CAM-04 · 02:17 · 地下拳馆后台走廊监控原片',
         title: '二 · 买通裁判 · 暗算栽赃',
         tagline: '老K心腹塞现金买通裁判、暗中给对手水瓶下药，赛后再下黑手扣锅给周凛',
-        video: '/video/n2-fb2-frame.mp4',
-        poster: '/n2-evidence.jpg',
+        video: asset('video/n2-fb2-frame.mp4'),
+        poster: asset('n2-evidence.jpg'),
         cctv: true,
         voice: 'n2_usb_2',
         sub: '看这段后台监控就全明白了！赛前十分钟，老K心腹拿厚信封现金买通当值裁判，另一名黑衣同伙偷偷给周凛对手的水瓶下药；赛后更在无外人的后台通道对对手补下重手致其重伤，再买通证词把「拳台致人重伤」的黑锅全扣到了周凛头上！',
@@ -1150,8 +1152,8 @@ export function nightSwim({
         rec: 'FLASHBACK 03 / 03 · 半年前流亡 → 7 月 19 日潜入地下三层',
         title: '三 · 拷走铁证 · 借机躲入地下三层',
         tagline: '警方协查、老K 灭口；周凛拷走监控 U 盘流亡半年，7 月 19 日冒名藏身 B3 泳馆',
-        video: '/video/n2-fb3-escape.mp4',
-        poster: '/n2-end0.jpg',
+        video: asset('video/n2-fb3-escape.mp4'),
+        poster: asset('n2-end0.jpg'),
         cctv: false,
         voice: 'n2_usb_3',
         sub: '第二天警方发了协查通报；而老K 发现后台监控和赌盘黑账被周凛逃跑前拷进了这枚 U 盘，立刻下令满城灭口。周凛冒雨逃出拳馆、四处躲藏了大半年；直到 7 月 19 日原教练周野离职，他才借机冒名顶替混进冷清的 B3 泳馆，把 U 盘封进水底 7 号检修口——眼看明早泳馆就要停业清场，老K 终于顺着线摸到了这里！',

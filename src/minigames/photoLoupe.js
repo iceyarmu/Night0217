@@ -8,7 +8,7 @@ export function runPhotoLoupe({ overlay, sound, onComplete }) {
       id: 'booth',
       title: '暗房修图 · 今晚拍贴机第 3 张',
       sub: '刚才笑得那么甜，顺手拉高暗部修一下构图——等等，他敞开的风衣内袋里是什么？',
-      img: '/n1-photobooth.jpg',
+      img: 'n1-photobooth.jpg',
       minEv: 1.0,
       clues: [
         {
@@ -35,7 +35,7 @@ export function runPhotoLoupe({ overlay, sound, onComplete }) {
       id: 'profile',
       title: '对照查证 · 许川的交友主页背影照',
       sub: '等等……既然他兜里有 704 钥匙，那他主页那张黑 T 背影头像——快拉高曝光看他身后的房间！',
-      img: '/night.webp',
+      img: 'night.webp',
       minEv: 1.1,
       clues: [
         {

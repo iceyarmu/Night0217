@@ -5,7 +5,7 @@ export function runPhotoboothSnap({ overlay, sound, onComplete }) {
   const SHOTS = [
     {
       tag: '第 1 / 3 张 · 贴肩正拍',
-      img: '/n1-photobooth.jpg',
+      img: 'n1-photobooth.jpg',
       line: '许川手臂搭在你椅背上，冲镜头勾唇轻笑：「别光顾着调参数，林摄影师自己也笑一个。」',
       tx: 45,
       ty: 28,
@@ -20,7 +20,7 @@ export function runPhotoboothSnap({ overlay, sound, onComplete }) {
     },
     {
       tag: '第 2 / 3 张 · 骤然贴近',
-      img: '/n1-pb-2.jpg',
+      img: 'n1-pb-2.jpg',
       line: '第 1 下闪光刚灭，他忽然转过头凑到你颊边，伸手轻碰你手里相机：「别只拍证件照——看这边，耳朵怎么红了？」',
       tx: 52,
       ty: 30,
@@ -35,7 +35,7 @@ export function runPhotoboothSnap({ overlay, sound, onComplete }) {
     },
     {
       tag: '第 3 / 3 张 · 风衣内袋异样',
-      img: '/n1-pb-3.jpg',
+      img: 'n1-pb-3.jpg',
       line: '嗡——他风衣内袋突然震动，他神色骤冷猛地扭头望向幕帘外、伸手去按灭内袋里亮起冷蓝光的手机——趁他没注意，立刻抓拍！',
       tx: 42,
       ty: 64,
@@ -84,7 +84,7 @@ export function runPhotoboothSnap({ overlay, sound, onComplete }) {
 
       <div class="pb-body">
         <div class="pb-stage" id="pbStage">
-          <img class="pb-img" id="pbImg" src="/n1-photobooth.jpg" alt="复古拍贴机里的林澈与许川" draggable="false" />
+          <img class="pb-img" id="pbImg" src="n1-photobooth.jpg" alt="复古拍贴机里的林澈与许川" draggable="false" />
           <div class="pb-bokeh" aria-hidden="true"></div>
           <div class="pb-flash" id="pbFlash" aria-hidden="true"></div>
 

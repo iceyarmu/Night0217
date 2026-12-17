@@ -22,7 +22,7 @@ export function runRoomSweep({
       icon: '🔑',
       badge: '新锁划痕与滴水黑伞',
       title: '入户门 · 新黄铜锁芯',
-      img: '/n1-locksmith.jpg',
+      img: 'n1-locksmith.jpg',
       summary: '锁孔边缘多出几道崭新的金属刮痕！刚才他拿着口袋里那把 704 旧钥匙试撬过，却被我昨天刚换的新锁挡死在门外。',
       clueKey: 'doorScratched',
     },
@@ -33,7 +33,7 @@ export function runRoomSweep({
       icon: '✋',
       badge: '玻璃内侧大掌印',
       title: '落地窗 · 暴雨起雾玻璃',
-      img: '/night.webp',
+      img: 'night.webp',
       summary: '水雾里浮现出一只比我大一圈的手印——油渍留在玻璃屋里这一面！他以前就站在这个窗前拍下了那张背影照。',
       clueKey: 'windowChecked',
     },
@@ -44,7 +44,7 @@ export function runRoomSweep({
       icon: '🧾',
       badge: '相框暗格与 0719 钥匙',
       title: '书桌相框背板 · 前租客遗物',
-      img: '/key.webp',
+      img: 'key.webp',
       summary: '掀开相框背板掉出【7月19日配锁小票 + 704 紧急退租单】，底下纸箱还压着一把 B3 泳馆【0719】红牌黄铜钥匙——704 与 0719 的末两位，刚好组成密码线索！',
       clueKey: 'deskChecked',
     },
@@ -87,7 +87,7 @@ export function runRoomSweep({
       </header>
 
       <div class="sw-stage" id="swStage">
-        <img class="sw-room" src="/n1-room-dark.jpg" alt="停电的 704 卧室全景" draggable="false" />
+        <img class="sw-room" src="n1-room-dark.jpg" alt="停电的 704 卧室全景" draggable="false" />
         <div class="sw-darkness" id="swDarkness" aria-hidden="true"></div>
         <div class="sw-lightning" id="swLightning" aria-hidden="true"></div>
         <div class="sw-sonar" id="swSonar" aria-hidden="true"></div>

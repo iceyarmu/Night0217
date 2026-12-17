@@ -125,6 +125,7 @@ export function frostedWindow(reveal, { mode = 'mirror' } = {}) {
     last = { x, y }
   }
 
+  fog.oncontextmenu = (e) => e.preventDefault()
   fog.onpointerdown = (e) => {
     if (done) {
       sound.play('click')
@@ -132,6 +133,7 @@ export function frostedWindow(reveal, { mode = 'mirror' } = {}) {
       reveal()
       return
     }
+    e.preventDefault()
     fog.setPointerCapture(e.pointerId)
     const rect = fog.getBoundingClientRect()
     last = {

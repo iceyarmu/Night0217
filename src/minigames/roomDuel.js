@@ -12,7 +12,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
   const ROUNDS = [
     {
       tag: '第一回合 · 玄关试探',
-      cg: '/n1-ep-door.jpg',
+      cg: 'n1-ep-door.jpg',
       who: '许川',
       setup:
         '门一开，暴雨气息混着他身上的冷杉味涌进屋里。他甩了甩湿发，看似随意地扫过昏暗的卧室深处——目光在衣柜方向停了半秒，转头又笑得像刚才拍贴机里那样无害：「雨太大了……林摄影师，不介意我借条干毛巾？」',
@@ -23,7 +23,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
           sub: '贴近他呼吸半寸，盯着他瞳孔试探他心不心虚',
           dHeart: +3,
           dGuard: -2,
-          cg: '/n1-towel-wrist.jpg',
+          cg: 'n1-towel-wrist.jpg',
           sfx: 'heartbeat',
           reactWho: '许川',
           react:
@@ -36,7 +36,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
           sub: '笑着递毛巾，看这只老狐狸怎么编下一步借口',
           dHeart: +1,
           dGuard: -1,
-          cg: '/n1-ep-door.jpg',
+          cg: 'n1-ep-door.jpg',
           sfx: 'click',
           reactWho: '许川',
           react:
@@ -49,7 +49,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
           sub: '直球亮牌：「风衣内袋里亮屏的手机，和 704 配锁小票，眼熟吗？」',
           dHeart: +1,
           dGuard: -3,
-          cg: '/n1-peephole.jpg',
+          cg: 'n1-peephole.jpg',
           sfx: 'shock',
           reactWho: '许川',
           react:
@@ -60,7 +60,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
     },
     {
       tag: '第二回合 · 亮出底牌',
-      cg: '/n1-towel-wrist.jpg',
+      cg: 'n1-towel-wrist.jpg',
       who: '许川',
       setup:
         '窗外一道惨白闪电劈过！楼道深处隐约传来电梯启动的闷响。许川脸色微变，下意识迈出半步想绕过你去拿衣柜里的东西——「林澈，听我说，这屋里留了样我必须带走的东西，现在不走就来不及了——」',
@@ -71,7 +71,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
           sub: '「你找的是 XC-704 吧？里面的录像，我已经看完了。」',
           dHeart: +2,
           dGuard: -3,
-          cg: '/n1-end1.jpg',
+          cg: 'n1-end1.jpg',
           sfx: 'shock',
           reactWho: '许川',
           react:
@@ -84,7 +84,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
           sub: '「老K的人 02:30 到，对吧？想拿手机，先说真话！」',
           dHeart: +3,
           dGuard: -2,
-          cg: '/n1-end1.jpg',
+          cg: 'n1-end1.jpg',
           sfx: 'heartbeat',
           reactWho: '许川',
           react:
@@ -111,7 +111,7 @@ export function runRoomDuel({ overlay, sound, heartStart = 3, hasOldPhone = true
       </header>
 
       <div class="rd-stage">
-        <img id="rdCg" src="/n1-ep-door.jpg" alt="704 客厅对峙" />
+        <img id="rdCg" src="n1-ep-door.jpg" alt="704 客厅对峙" />
         <div class="rd-vignette"></div>
         <div class="rd-dialog">
           <span class="rd-who" id="rdWho">许川</span>

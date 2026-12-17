@@ -38,7 +38,7 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
       </div>
 
       <footer class="mg-foot">
-        <button type="button" class="mg-cta pry-btn" id="pryBtn">长按掀开衣柜底板 [Space]</button>
+        <button type="button" class="mg-cta pry-btn" id="pryBtn">长按掀开衣柜底板 <kbd>Space</kbd></button>
       </footer>
     </div>
   `
@@ -65,9 +65,13 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
       return
     }
     e.preventDefault()
+    try {
+      e.currentTarget?.setPointerCapture?.(e.pointerId)
+    } catch {}
     setPulling(true)
   }
   const onUp = () => setPulling(false)
+  const onCtx = (e) => e.preventDefault()
   const onKeyDown = (e) => {
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault()
@@ -86,6 +90,10 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
 
   btn.addEventListener('pointerdown', onDown)
   stageEl.addEventListener('pointerdown', onDown)
+  btn.addEventListener('contextmenu', onCtx)
+  stageEl.addEventListener('contextmenu', onCtx)
+  btn.addEventListener('lostpointercapture', onUp)
+  stageEl.addEventListener('lostpointercapture', onUp)
   window.addEventListener('pointerup', onUp)
   window.addEventListener('pointercancel', onUp)
   window.addEventListener('keydown', onKeyDown)
@@ -153,6 +161,10 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
     cancelAnimationFrame(raf)
     btn.removeEventListener('pointerdown', onDown)
     stageEl.removeEventListener('pointerdown', onDown)
+    btn.removeEventListener('contextmenu', onCtx)
+    stageEl.removeEventListener('contextmenu', onCtx)
+    btn.removeEventListener('lostpointercapture', onUp)
+    stageEl.removeEventListener('lostpointercapture', onUp)
     window.removeEventListener('pointerup', onUp)
     window.removeEventListener('pointercancel', onUp)
     window.removeEventListener('keydown', onKeyDown)

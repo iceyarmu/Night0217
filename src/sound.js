@@ -57,6 +57,10 @@ let currentMusicId = null
 let currentMusicTitle = ''
 let musicTargetVol = 0.36
 let musicListeners = []
+let mediaPrimed = false
+let pendingMusicResume = false
+
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA'
 
 function gain(level, output) {
   const node = context.createGain()
@@ -483,6 +487,8 @@ function ensureMusicGraph() {
   if (!musicEl) {
     musicEl = new Audio()
     musicEl.preload = 'auto'
+    musicEl.playsInline = true
+    musicEl.setAttribute('playsinline', '')
     musicEl.onplay = emitMusicState
     musicEl.onpause = emitMusicState
     musicEl.onended = emitMusicState
@@ -497,6 +503,48 @@ function ensureMusicGraph() {
     musicVolGain.connect(musicDuckGain)
   } catch {
     musicSource = null
+  }
+}
+
+function primeAudioEl(el) {
+  if (!el || el.getAttribute('src')) return
+  try {
+    el.muted = true
+    el.src = SILENT_WAV
+    const p = el.play()
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        if (el.getAttribute('src') === SILENT_WAV) {
+          el.pause()
+          el.removeAttribute('src')
+          el.muted = muted
+        }
+      }).catch(() => {
+        if (el.getAttribute('src') === SILENT_WAV) {
+          el.removeAttribute('src')
+          el.muted = muted
+        }
+      })
+    }
+  } catch {
+    el.muted = muted
+  }
+}
+
+function unlock() {
+  start()
+  ensureMusicGraph()
+  ensureVoiceGraph()
+  if (!mediaPrimed) {
+    mediaPrimed = true
+    primeAudioEl(musicEl)
+    primeAudioEl(speech)
+  }
+  if (pendingMusicResume && musicEl && currentMusicId && !muted && musicEl.paused && !musicEl.ended) {
+    pendingMusicResume = false
+    musicEl.play().then(emitMusicState).catch(() => {
+      pendingMusicResume = true
+    })
   }
 }
 
@@ -543,7 +591,13 @@ function playMusic(id, { volume = 0.38, loop = true, fadeInMs = 1600, title = ''
     musicEl.volume = musicTargetVol
   }
 
-  musicEl.play().then(emitMusicState).catch(() => {})
+  pendingMusicResume = false
+  musicEl
+    .play()
+    .then(emitMusicState)
+    .catch(() => {
+      if (currentMusicId === id && !muted) pendingMusicResume = true
+    })
 }
 
 function setMusicVolume(volume, fadeMs = 900) {
@@ -594,7 +648,13 @@ function toggleMusicPause() {
   if (!musicEl || !currentMusicId) return false
   if (musicEl.paused) {
     start()
-    musicEl.play().then(emitMusicState).catch(() => {})
+    pendingMusicResume = false
+  musicEl
+    .play()
+    .then(emitMusicState)
+    .catch(() => {
+      if (currentMusicId === id && !muted) pendingMusicResume = true
+    })
     return true
   }
   musicEl.pause()
@@ -616,6 +676,8 @@ function ensureVoiceGraph() {
   if (!speech) {
     speech = new Audio()
     speech.preload = 'auto'
+    speech.playsInline = true
+    speech.setAttribute('playsinline', '')
   }
   if (!context || speechSource) return
   try {
@@ -1294,6 +1356,7 @@ function isSpeaking() {
 
 export const sound = {
   start,
+  unlock,
   mute,
   tension,
   play,

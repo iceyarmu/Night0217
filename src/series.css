@@ -390,7 +390,8 @@
   #tools #files {
     font-size: 0;
     padding: 0;
-    width: 36px;
+    width: 44px;
+    height: 44px;
     justify-content: center;
   }
   #chapters {
@@ -398,13 +399,13 @@
     gap: 15px;
   }
   .diving #air {
-    top: calc(var(--edge) + 80px);
-    left: var(--pad);
-    transform: none;
-    padding: 8px;
+    top: calc(var(--edge) + 56px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 12px;
   }
   .diving #air meter {
-    width: 68px;
+    width: 78px;
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -489,13 +490,14 @@
     font-size: 15px;
   }
   #task {
-    max-width: calc(100vw - 205px);
+    max-width: calc(100vw - 224px);
   }
   #tools {
     gap: 6px;
   }
   #tools #files {
-    width: 34px;
+    width: 44px;
+    height: 44px;
   }
   #task > svg {
     display: none;
@@ -514,14 +516,15 @@
   }
   #archive header,
   #archive footer {
-    min-height: 80px;
+    min-height: 64px;
   }
   #tools #files {
-    width: 34px;
+    width: 44px;
+    height: 44px;
   }
   #chapters {
-    font-size: 10px;
-    bottom: 10px;
+    font-size: 11px;
+    bottom: max(6px, var(--safe-bottom));
   }
 }
 .later #start,
@@ -1039,6 +1042,8 @@ body.has-ending-cg[data-view='ending'] #visitor {
   display: grid;
   gap: 11px;
   z-index: 3;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 #vnChoices:empty {
   display: none;
@@ -4935,9 +4940,9 @@ body.scanning #n1Threat {
 #wipe.mirror-mode #fog {
   position: absolute;
   left: 50%;
-  top: 47%;
+  top: 46%;
   transform: translate(-50%, -50%);
-  width: min(86vw, 720px);
+  width: min(88vw, calc(66dvh * 1.5), 720px);
   height: auto;
   aspect-ratio: 3 / 2;
   border-radius: 14px;
@@ -4945,6 +4950,7 @@ body.scanning #n1Threat {
     0 24px 70px rgba(0, 0, 0, 0.72),
     0 0 0 1px rgba(170, 224, 240, 0.25);
   touch-action: none;
+  -webkit-touch-callout: none;
 }
 #wipe.mirror-mode #wipeHelp {
   position: fixed;
@@ -5414,6 +5420,8 @@ body.scanning #n1Threat {
   border: 1px solid rgba(164, 214, 232, 0.25);
   background: #05080c;
   user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
   cursor: pointer;
 }
 .pry-stage.snag {
@@ -5496,6 +5504,10 @@ body.scanning #n1Threat {
 .pry-btn.holding {
   transform: scale(0.98);
   border-color: #ff7c84 !important;
+}
+.pry-btn {
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 /* Rebooted Cracked Phone (0719 Red Tag + Voice Memo) */
@@ -6240,5 +6252,668 @@ body.scanning #n1Threat {
   }
   to {
     transform: scaleX(0);
+  }
+}
+
+/* ==========================================================================
+   MOBILE PORTRAIT (e.g. 390x844) & LANDSCAPE (e.g. 844x390) ADAPTATION
+   ========================================================================== */
+
+#miniOverlay,
+.mini-card,
+.af-shell,
+.ci-shell,
+.pry-shell,
+.cp-device,
+.vn-log-list,
+#archive {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dd-hold-btn,
+.af-stage,
+.ci-stage,
+.ci-compare {
+  -webkit-touch-callout: none;
+}
+
+@media (max-width: 850px), (pointer: coarse) and (max-width: 1024px) {
+  /* Safe-area & >= 44px touch targets for shared chrome */
+  #chapters button {
+    min-width: 58px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  #closeArchive {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #archive {
+    padding-top: max(8px, var(--safe-top));
+    padding-bottom: max(16px, var(--safe-bottom));
+    padding-left: max(5vw, var(--safe-left));
+    padding-right: max(5vw, var(--safe-right));
+  }
+  #archivePages button,
+  #cases .caseReview,
+  #tape {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* VN Stage HUD & Dialogue */
+  #vnHudBar {
+    left: max(12px, var(--safe-left));
+    top: max(10px, var(--safe-top));
+    gap: 6px;
+  }
+  #vnHudBar button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #vnVoiceBtn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px 8px 10px;
+  }
+  .vn-log-head button,
+  .vn-log-play {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #vnMusicPill {
+    min-height: 44px;
+  }
+  #vnChoices button {
+    min-height: 46px;
+  }
+  #vnEndActions button {
+    min-height: 46px;
+  }
+
+  /* Room & Dive HUD buttons */
+  [data-chapter='1'] #notes,
+  [data-chapter='2'] #notes,
+  .later #notes,
+  .diving #surface {
+    right: max(14px, var(--safe-right));
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  [data-chapter='1'] #notes {
+    bottom: calc(max(16px, var(--safe-bottom)) + 68px);
+  }
+  [data-chapter='2'] #notes,
+  .later #notes {
+    bottom: max(16px, var(--safe-bottom));
+  }
+  .diving #surface {
+    bottom: calc(max(16px, var(--safe-bottom)) + 52px);
+  }
+
+  /* Night 1 Room Threat & Bluetooth Scanner clear of top bar */
+  #n1Threat {
+    top: calc(max(12px, var(--safe-top)) + 54px);
+    max-width: calc(100vw - 24px);
+    padding: 6px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #scanner {
+    top: calc(max(12px, var(--safe-top)) + 54px);
+    width: min(330px, calc(100vw - 24px));
+  }
+  body.scanning #n1Threat {
+    top: calc(max(12px, var(--safe-top)) + 122px);
+  }
+
+  /* Night 2 Stealth Dive HUD non-overlapping stack */
+  .diving #air {
+    top: calc(max(12px, var(--safe-top)) + 52px);
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .diving #beamHud {
+    top: calc(max(12px, var(--safe-top)) + 96px);
+    width: min(360px, calc(100vw - 24px));
+    padding: 8px 12px;
+  }
+  .diving #breatheBtn {
+    bottom: calc(max(16px, var(--safe-bottom)) + 108px);
+    max-width: calc(100vw - 28px);
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 14px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* Mirror wipe & Minigame buttons >= 44px */
+  #wipe.mirror-mode #wipeHelp {
+    min-height: 44px;
+    bottom: max(18px, var(--safe-bottom));
+    max-width: calc(100vw - 28px);
+    font-size: 14px;
+    padding: 10px 18px;
+    white-space: normal;
+    text-align: center;
+  }
+  #miniOverlay {
+    padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) max(10px, var(--safe-bottom))
+      max(10px, var(--safe-left));
+  }
+  .mini-btn,
+  .mg-cta,
+  .cp-play-memo {
+    min-height: 46px;
+  }
+  .ci-slider-box input[type='range'] {
+    height: 40px;
+  }
+  .ci-divider i {
+    width: 44px;
+    height: 44px;
+  }
+  .fb-top {
+    top: max(12px, var(--safe-top));
+    left: max(14px, var(--safe-left));
+    right: max(14px, var(--safe-right));
+  }
+  .fb-seg {
+    min-height: 44px;
+    justify-content: center;
+  }
+  #fbPeekBtn,
+  #fbReplayBtn,
+  #fbNextBtn {
+    min-height: 44px !important;
+  }
+  .fb-bottom {
+    bottom: max(14px, var(--safe-bottom));
+    width: min(880px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+  }
+  .dd-top {
+    margin-top: max(10px, var(--safe-top));
+    width: min(760px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+  }
+  .dd-sub-box {
+    margin-bottom: max(12px, var(--safe-bottom));
+    width: min(760px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+  }
+}
+
+/* Narrow Portrait Phones (<= 540px, e.g. 390x844) */
+@media (max-width: 540px) {
+  /* Put VN HUD bar on row 2 so it never collides with 4-button #tools */
+  #vnHudBar {
+    top: calc(max(10px, var(--safe-top)) + 52px);
+    left: max(12px, var(--safe-left));
+  }
+  #vnInsert {
+    top: calc(max(10px, var(--safe-top)) + 104px);
+    width: calc(100vw - 24px);
+    padding: 11px 13px;
+    gap: 10px;
+  }
+  #vnInsert img {
+    width: 74px;
+    height: 62px;
+  }
+  #vnBox {
+    bottom: max(12px, var(--safe-bottom));
+    width: calc(100vw - 20px);
+    padding: 13px 14px 11px;
+    min-height: 126px;
+    gap: 10px;
+  }
+  #vnStage.vn-layout-cinema #vnBox {
+    bottom: max(22px, calc(var(--safe-bottom) + 16px));
+    width: calc(100vw - 16px);
+    padding: 14px 14px 10px;
+  }
+  #vnPortrait {
+    width: 62px;
+    height: 76px;
+  }
+  .vn-meta {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  #vnSceneTag {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  #vnLine {
+    font-size: 15.5px;
+    line-height: 1.75;
+    min-height: 2.8em;
+  }
+  #vnChoices {
+    width: calc(100vw - 24px);
+    gap: 9px;
+  }
+  #vnChoices button {
+    padding: 11px 34px 11px 14px;
+    font-size: 14.5px;
+  }
+  #vnCard {
+    overflow-y: auto;
+    padding: max(64px, calc(var(--safe-top) + 56px)) 18px max(24px, var(--safe-bottom));
+  }
+  #vnEndActions {
+    width: 100%;
+    flex-direction: column;
+  }
+  #vnEndActions button {
+    width: 100%;
+  }
+
+  /* Afterglow Snap, Camera Inspect, Pry Baseboard on narrow portrait */
+  .af-shell,
+  .ci-shell,
+  .pry-shell {
+    width: 100%;
+    gap: 8px;
+  }
+  .af-shell .mg-head h3,
+  .ci-shell .mg-head h3,
+  .pry-shell .mg-head h3 {
+    font-size: 15.5px;
+    line-height: 1.4;
+  }
+  .af-split {
+    width: 82px;
+    height: 82px;
+  }
+  .af-speech {
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .af-bottom-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .af-thumbs {
+    justify-content: center;
+  }
+  .af-shutter,
+  .pry-btn,
+  #ciNext,
+  #ciFinish,
+  #cpDoneBtn {
+    width: 100%;
+  }
+  .ci-lens {
+    width: 104px;
+    height: 104px;
+    margin-left: -52px;
+    margin-top: -52px;
+  }
+  .ci-note {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+
+  /* Dark Door Hold narrow portrait */
+  .dd-handle-box {
+    right: 10px;
+    top: 38%;
+    transform: translateY(-50%) scale(0.74);
+    transform-origin: right center;
+    opacity: 0.72;
+  }
+  .dd-hold-btn {
+    width: min(320px, 86vw);
+    padding: 16px 14px;
+  }
+  .dd-pulse-outer,
+  .dd-pulse-inner {
+    width: 196px;
+    height: 196px;
+  }
+  .dd-sub-box p {
+    font-size: 13.5px;
+  }
+
+  /* Night 2 Minigames & Flashback Theater narrow portrait */
+  .mini-card {
+    padding: 14px;
+  }
+  .mini-bg {
+    max-height: 24dvh;
+    margin-bottom: 10px;
+  }
+  .mini-desc {
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+  .fb-sub {
+    padding: 12px 14px;
+  }
+  .fb-sub p {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .fb-btns {
+    width: 100%;
+  }
+  .fb-btns button {
+    flex: 1;
+  }
+  .cp-memo-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* Compact Mobile Landscape (e.g. 844x390, 932x430, 667x375) */
+@media (max-height: 540px) and (orientation: landscape) {
+  body #chapters {
+    bottom: max(6px, var(--safe-bottom));
+    max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+    gap: 14px;
+    padding: 0 8px;
+  }
+  body #chapters button {
+    min-width: 58px;
+    min-height: 44px;
+    padding: 6px 6px;
+    gap: 2px;
+  }
+
+  /* VN Cinema Stage compact landscape */
+  #vnStage.vn-layout-cinema #vnBars:before,
+  #vnStage.vn-layout-cinema #vnBars:after,
+  #vnStage.vn-layout-impact #vnBars:before,
+  #vnStage.vn-layout-impact #vnBars:after {
+    height: 14px;
+  }
+  #vnHudBar {
+    top: max(8px, var(--safe-top));
+    left: max(14px, var(--safe-left));
+    gap: 6px;
+  }
+  #vnHudBar button {
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  #vnBox {
+    bottom: max(8px, var(--safe-bottom));
+    width: min(760px, calc(100vw - 28px - var(--safe-left) - var(--safe-right)));
+    min-height: 86px;
+    padding: 10px 16px 8px;
+    gap: 12px;
+    border-radius: 12px;
+  }
+  #vnStage.vn-layout-cinema #vnBox {
+    bottom: max(16px, calc(var(--safe-bottom) + 12px));
+    padding: 10px 18px 8px;
+  }
+  #vnPortrait {
+    width: 60px;
+    height: 68px;
+  }
+  .vn-meta {
+    min-height: 20px;
+    margin-bottom: 4px;
+  }
+  #vnLine {
+    font-size: 14.5px;
+    line-height: 1.55;
+    min-height: 2.2em;
+  }
+  #vnNext {
+    padding-top: 2px;
+    font-size: 11.5px;
+  }
+  #vnChoices {
+    width: min(600px, calc(100vw - 40px));
+    gap: 7px;
+  }
+  #vnChoices button {
+    padding: 9px 32px 9px 14px;
+    font-size: 13.5px;
+    min-height: 44px;
+  }
+  #vnInsert {
+    top: max(56px, calc(var(--safe-top) + 48px));
+    padding: 9px 12px;
+    width: min(440px, 68vw);
+  }
+  #vnInsert img {
+    width: 64px;
+    height: 52px;
+  }
+  #vnCard {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding: max(54px, calc(var(--safe-top) + 46px)) max(24px, var(--safe-right))
+      max(18px, var(--safe-bottom)) max(24px, var(--safe-left));
+  }
+  #vnEndTag {
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  #vnEndTitle {
+    font-size: clamp(24px, 4vw, 34px);
+    margin-bottom: 10px;
+  }
+  #vnEndSub {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  #vnMusicPill {
+    margin: -4px 0 14px;
+  }
+
+  /* Room & Dive HUD in compact landscape (plenty of horizontal space!) */
+  #n1Threat {
+    top: max(10px, var(--safe-top));
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  #scanner {
+    top: max(8px, var(--safe-top));
+    padding: 7px 12px;
+    width: 280px;
+  }
+  body.scanning #n1Threat {
+    top: calc(max(8px, var(--safe-top)) + 54px);
+  }
+  .diving #air {
+    top: max(8px, var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .diving #beamHud {
+    top: calc(max(8px, var(--safe-top)) + 44px);
+    width: min(340px, 48vw);
+    padding: 6px 12px;
+    gap: 4px;
+  }
+  .diving #breatheBtn {
+    bottom: max(12px, var(--safe-bottom));
+    padding: 9px 18px;
+    min-height: 44px;
+    font-size: 13.5px;
+    max-width: 48vw;
+    white-space: nowrap;
+  }
+  [data-chapter='1'] #notes {
+    bottom: calc(max(12px, var(--safe-bottom)) + 58px);
+  }
+  [data-chapter='2'] #notes,
+  .later #notes {
+    bottom: max(12px, var(--safe-bottom));
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+  .diving #surface {
+    bottom: calc(max(12px, var(--safe-bottom)) + 52px);
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+
+  /* Minigames compact landscape */
+  .af-shell,
+  .ci-shell,
+  .pry-shell {
+    gap: 6px;
+    max-height: calc(100dvh - 16px);
+  }
+  .af-stage,
+  .ci-stage,
+  .ci-compare,
+  .pry-stage {
+    width: min(100%, calc(42dvh * 16 / 9));
+  }
+  .af-split {
+    width: 68px;
+    height: 68px;
+  }
+  .af-speech {
+    padding: 5px 10px;
+    bottom: 6px;
+    font-size: 12px;
+  }
+  .af-thumb {
+    width: 72px;
+    height: 42px;
+  }
+  .ci-lens {
+    width: 96px;
+    height: 96px;
+    margin-left: -48px;
+    margin-top: -48px;
+  }
+  .cp-device {
+    max-height: calc(100dvh - 14px);
+  }
+  .cp-pad {
+    grid-template-columns: repeat(3, 46px);
+    gap: 6px 12px;
+  }
+  .cp-key {
+    width: 46px;
+    height: 46px;
+    font-size: 16px;
+  }
+  .cp-lock-body {
+    padding: 8px 14px 10px;
+  }
+  .dd-top {
+    padding: 7px 12px;
+    gap: 5px;
+    margin-top: max(6px, var(--safe-top));
+  }
+  .dd-wave-track {
+    height: 18px;
+  }
+  .dd-pulse-outer,
+  .dd-pulse-inner {
+    width: 138px;
+    height: 138px;
+  }
+  .dd-hold-btn {
+    padding: 10px 16px;
+    width: min(320px, 56vw);
+    border-radius: 16px;
+  }
+  .dd-hold-btn strong {
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+  .dd-handle-box {
+    transform: translateY(-50%) scale(0.75);
+  }
+  .dd-sub-box {
+    padding: 8px 14px;
+    margin-bottom: max(6px, var(--safe-bottom));
+  }
+  .dd-sub-box p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .mini-card {
+    padding: 12px 16px;
+    max-height: calc(100dvh - 16px);
+  }
+  .mini-bg {
+    max-height: 26dvh;
+    margin-bottom: 8px;
+  }
+  .mini-title {
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+  .mini-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .rhythm-box {
+    padding: 10px 12px;
+    margin-bottom: 6px;
+  }
+  .rhythm-feedback {
+    min-height: 24px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .fb-bottom {
+    bottom: max(8px, var(--safe-bottom));
+    gap: 6px;
+    max-height: 58dvh;
+    overflow-y: auto;
+  }
+  .fb-banner {
+    padding: 6px 12px;
+  }
+  .fb-banner strong {
+    font-size: 16px;
+  }
+  .fb-banner em {
+    font-size: 12px;
+  }
+  .fb-sub {
+    padding: 10px 14px;
+  }
+  .fb-sub p {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 8px;
   }
 }

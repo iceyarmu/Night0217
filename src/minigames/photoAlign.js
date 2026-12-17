@@ -56,7 +56,7 @@ export function runPhotoAlign({
 
       <div class="pa-viewport" id="paView">
         <div class="pa-base">
-          <img src="/city.webp" alt="" class="pa-city" />
+          <img src="city.webp" alt="" class="pa-city" />
           <svg class="pa-wire" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true">
             <line x1="67.8" y1="0" x2="67.8" y2="100" class="wire-mullion" />
             <line x1="39.8" y1="0" x2="39.8" y2="100" class="wire-mullion soft" />
@@ -68,7 +68,7 @@ export function runPhotoAlign({
         </div>
 
         <div class="pa-photo-wrap" id="paPhotoWrap">
-          <img src="/night.webp" alt="许川发来的背影原图" id="paPhoto" />
+          <img src="night.webp" alt="许川发来的背影原图" id="paPhoto" />
         </div>
 
         <div class="pa-loupe" id="paLoupe">
@@ -213,7 +213,7 @@ export function runPhotoAlign({
     const zoom = 2.4
     loupeEl.style.left = loupePos.x + '%'
     loupeEl.style.top = loupePos.y + '%'
-    loupeEl.style.backgroundImage = 'url(/night.webp)'
+    loupeEl.style.backgroundImage = 'url(night.webp)'
     loupeEl.style.backgroundSize = `${rect.width * zoom}px ${rect.height * zoom}px`
     loupeEl.style.backgroundPosition = `${-(rx * rect.width * zoom - 68)}px ${-(ry * rect.height * zoom - 68)}px`
     loupeEl.classList.add('active')

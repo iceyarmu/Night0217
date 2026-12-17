@@ -82,23 +82,32 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
       lensBg.style.filter = `brightness(${(0.78 + ev * 0.48).toFixed(2)}) contrast(${(1 + ev * 0.14).toFixed(2)})`
     }
 
-    function moveLens(clientX, clientY) {
+    function moveLens(clientX, clientY, isTouch = false) {
       const r = stageEl.getBoundingClientRect()
       if (!r.width || !r.height) return
+      const touchOffsetY = isTouch ? -24 : 0
       lx = Math.max(8, Math.min(92, ((clientX - r.left) / r.width) * 100))
-      ly = Math.max(10, Math.min(90, ((clientY - r.top) / r.height) * 100))
+      ly = Math.max(10, Math.min(90, ((clientY + touchOffsetY - r.top) / r.height) * 100))
       lensEl.style.left = lx + '%'
       lensEl.style.top = ly + '%'
       const zoom = 2.15
+      const half = (lensEl.offsetWidth || 136) / 2
       lensBg.style.backgroundSize = `${r.width * zoom}px ${r.height * zoom}px`
-      const px = (lx / 100) * r.width * zoom - 68
-      const py = (ly / 100) * r.height * zoom - 68
+      const px = (lx / 100) * r.width * zoom - half
+      const py = (ly / 100) * r.height * zoom - half
       lensBg.style.backgroundPosition = `${-px}px ${-py}px`
       lensEl.classList.add('active')
     }
 
-    stageEl.onpointermove = (e) => moveLens(e.clientX, e.clientY)
-    stageEl.onpointerdown = (e) => moveLens(e.clientX, e.clientY)
+    stageEl.oncontextmenu = (e) => e.preventDefault()
+    stageEl.onpointermove = (e) => moveLens(e.clientX, e.clientY, e.pointerType === 'touch')
+    stageEl.onpointerdown = (e) => {
+      e.preventDefault()
+      try {
+        stageEl.setPointerCapture(e.pointerId)
+      } catch {}
+      moveLens(e.clientX, e.clientY, e.pointerType === 'touch')
+    }
     evInput.oninput = () => {
       ev = Number(evInput.value)
       updateFilter()
@@ -206,6 +215,7 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
       }
     }
 
+    cmpEl.oncontextmenu = (e) => e.preventDefault()
     cmpEl.onpointerdown = (e) => {
       e.preventDefault()
       cmpEl.setPointerCapture(e.pointerId)

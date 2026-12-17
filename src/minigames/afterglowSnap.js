@@ -123,7 +123,7 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
     dir = shotIdx === 0 ? 1 : -1
     lockedOut = false
     shutterBtn.disabled = false
-    shutterBtn.textContent = '📷 按下快门 [Space]'
+    shutterBtn.innerHTML = '📷 按下快门 <kbd>Space</kbd>'
   }
 
   function triggerFlash() {
@@ -191,8 +191,10 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
     }
   }
   const onStageClick = () => fireShutter()
+  const onCtx = (e) => e.preventDefault()
 
   stageEl.addEventListener('pointerdown', onStageClick)
+  stageEl.addEventListener('contextmenu', onCtx)
   shutterBtn.addEventListener('click', (e) => {
     e.stopPropagation()
     fireShutter()
@@ -249,6 +251,7 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
     cancelAnimationFrame(raf)
     sound?.stopVoice?.()
     stageEl.removeEventListener('pointerdown', onStageClick)
+    stageEl.removeEventListener('contextmenu', onCtx)
     window.removeEventListener('keydown', onKey)
     overlay.hidden = true
     overlay.className = ''

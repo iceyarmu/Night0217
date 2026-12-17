@@ -97,7 +97,7 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
         <div class="dd-pulse-inner" id="ddPulseInner"></div>
         <button type="button" class="dd-hold-btn" id="ddHoldBtn">
           <em class="dd-state-kicker" id="ddKicker">02:29 · 漆黑玄关</em>
-          <strong id="ddBigCue">按住屏幕 / 空格 屏息躲藏</strong>
+          <strong id="ddBigCue">按住屏幕 <kbd>Space</kbd> 屏息躲藏</strong>
           <span id="ddSubCue">门外有动静时死按不松 · 空档立刻松手吸气</span>
         </button>
       </div>
@@ -171,6 +171,7 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
 
+  stage.oncontextmenu = (e) => e.preventDefault()
   stage.onpointerdown = (e) => {
     if (done || e.target.closest('button:not(#ddHoldBtn)')) return
     e.preventDefault()
@@ -181,6 +182,7 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
   }
   stage.onpointerup = () => setHolding(false)
   stage.onpointercancel = () => setHolding(false)
+  stage.onlostpointercapture = () => setHolding(false)
 
   function shakeDoor() {
     stage.classList.remove('shake')

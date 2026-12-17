@@ -2,15 +2,28 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#061018" />
+    <link rel="icon" href="./avatar.webp" />
     <title>夜城异闻录 · Grok TTS 短剧试音对比</title>
     <style>
+      html,
+      body {
+        overscroll-behavior: none;
+        background: #061018;
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
-        padding: 28px 18px 60px;
+        min-height: 100dvh;
+        padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+          max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
         background: #061018;
         color: #e6f4f8;
         font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        -webkit-tap-highlight-color: transparent;
       }
       main {
         max-width: 780px;
@@ -70,7 +83,20 @@
       }
       audio {
         width: 100%;
-        height: 40px;
+        min-height: 44px;
+        height: 44px;
+        display: block;
+      }
+      @media (max-width: 540px) {
+        h1 {
+          font-size: 20px;
+        }
+        .card {
+          padding: 14px 14px;
+        }
+        .role {
+          font-size: 15px;
+        }
       }
     </style>
   </head>
@@ -89,7 +115,7 @@
         <p class="line">
           「[gasp] 等等……退租押金条上是许川的名字？还有一张五金店小票，七月十九号退租前两小时，他私配了一把七零四旧钥匙！[pause] 怪不得昨晚我刚换新锁他拧不开，故意用附近的人钓我……&lt;soft&gt;今晚他是冲屋里东西来的！&lt;/soft&gt;」
         </p>
-        <audio controls preload="metadata" src="/voice/audition/linche_os.mp3"></audio>
+        <audio controls preload="metadata" src="./voice/audition/linche_os.mp3"></audio>
       </section>
 
       <section class="card">
@@ -100,7 +126,7 @@
         <p class="line">
           「[chuckle] 阿澈，开下门？别怕，真不是坏人。[pause] &lt;whisper&gt;别抖……你昨天换的新锁，救了咱俩一命。&lt;/whisper&gt;」
         </p>
-        <audio controls preload="metadata" src="/voice/audition/xuchuan_whisper.mp3"></audio>
+        <audio controls preload="metadata" src="./voice/audition/xuchuan_whisper.mp3"></audio>
       </section>
 
       <section class="card">
@@ -111,7 +137,7 @@
         <p class="line">
           「[chuckle] 林摄影师，你这哪像来学深潜的，整个人抖得跟掉进水里的小狗似的。[pause] 听好，外面那帮人拿我的照片专门抓我。我引开他们，你潜下去把七号口的铁证摸出来！」
         </p>
-        <audio controls preload="metadata" src="/voice/audition/zhoulin_tease.mp3"></audio>
+        <audio controls preload="metadata" src="./voice/audition/zhoulin_tease.mp3"></audio>
       </section>
 
       <section class="card">
@@ -122,7 +148,7 @@
         <p class="line">
           「封死安全出口！老K说了，活要见周凛，死要见那枚U盘！[pause] 屋里黑得像没人，去楼下车库堵！」
         </p>
-        <audio controls preload="metadata" src="/voice/audition/thug_shout.mp3"></audio>
+        <audio controls preload="metadata" src="./voice/audition/thug_shout.mp3"></audio>
       </section>
 
       <section class="card compare">
@@ -131,7 +157,7 @@
           <span class="tag">原仓库播报腔对照</span>
         </div>
         <p class="line">原版猫眼第一句，方便直接听出情绪和气声差距。</p>
-        <audio controls preload="metadata" src="/voice/n1_door_0.mp3"></audio>
+        <audio controls preload="metadata" src="./voice/n1_door_0.mp3"></audio>
       </section>
     </main>
   </body>

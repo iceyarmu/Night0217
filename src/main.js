@@ -61,7 +61,7 @@ let audioEnabled = false,
   audioDecided = false
 function toggleSound(enabled) {
   audioEnabled = enabled
-  if (enabled) sound.start()
+  if (enabled) sound.unlock()
   sound.mute(!enabled)
   tool('audio', enabled ? 'volume-2' : 'volume-x', enabled ? '静音' : '开启声音')
 }
@@ -69,7 +69,16 @@ $('audio').onclick = () => {
   audioDecided = true
   toggleSound(!audioEnabled)
 }
-document.addEventListener('visibilitychange', () => sound.mute(document.hidden || !audioEnabled))
+const unlockOnGesture = () => {
+  if (audioEnabled) sound.unlock()
+}
+addEventListener('pointerdown', unlockOnGesture, { passive: true })
+addEventListener('touchstart', unlockOnGesture, { passive: true })
+addEventListener('keydown', unlockOnGesture, { passive: true })
+document.addEventListener('visibilitychange', () => {
+  sound.mute(document.hidden || !audioEnabled)
+  if (!document.hidden && audioEnabled) sound.unlock()
+})
 if (!document.fullscreenEnabled) $('full').style.display = 'none'
 $('full').onclick = async () => {
   if (document.fullscreenElement) await document.exitFullscreen()
@@ -366,6 +375,8 @@ function stopCinema() {
   $('vnBox').onclick = null
   $('vnBox').onkeydown = null
   $('vnChoices').replaceChildren()
+  $('vnChoices').style.removeProperty('bottom')
+  $('vnChoices').style.removeProperty('max-height')
   $('vnCard').classList.remove('open')
 }
 function view(screen) {
@@ -490,7 +501,7 @@ function panel(type, tag, title, lines, choices, photo = false) {
     if (type === 'ending') {
       still.className = 'ending-cg'
       document.body.classList.add('has-ending-cg')
-      document.body.style.setProperty('--ending-cg', 'url(' + src + ')')
+      document.body.style.setProperty('--ending-cg', `url("${new URL(src, document.baseURI).href}")`)
     } else {
       still.classList.toggle('clue', photo !== true)
     }
@@ -921,6 +932,29 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait, ca
     syncMusicPill()
   }
 
+  function positionChoices() {
+    if (!choicesEl.childElementCount) {
+      choicesEl.style.removeProperty('bottom')
+      choicesEl.style.removeProperty('max-height')
+      return
+    }
+    const vh = window.innerHeight || document.documentElement.clientHeight
+    if (!boxEl.hidden) {
+      const rect = boxEl.getBoundingClientRect()
+      if (rect.height > 0) {
+        const gap = vh <= 460 ? 8 : 12
+        const bottomPx = Math.max(gap, Math.round(vh - rect.top + gap))
+        const topReserve = vh <= 460 ? 58 : 108
+        const maxH = Math.max(110, vh - bottomPx - topReserve)
+        choicesEl.style.bottom = bottomPx + 'px'
+        choicesEl.style.maxHeight = maxH + 'px'
+        return
+      }
+    }
+    choicesEl.style.removeProperty('bottom')
+    choicesEl.style.removeProperty('max-height')
+  }
+
   function showChoices(list) {
     clearTimeout(autoTimer)
     choicesEl.replaceChildren()
@@ -933,6 +967,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait, ca
         e.stopPropagation()
         sound.play('click')
         choicesEl.replaceChildren()
+        positionChoices()
         if (typeof item.onPick === 'function') item.onPick()
         if (typeof item.action === 'function') {
           stopCinema()
@@ -945,6 +980,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait, ca
       }
       choicesEl.append(btn)
     }
+    requestAnimationFrame(positionChoices)
   }
 
   function showInteract(act) {
@@ -963,10 +999,12 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait, ca
         stage.classList.add('shake')
       }
       choicesEl.replaceChildren()
+      positionChoices()
       index++
       renderStep()
     }
     choicesEl.append(btn)
+    requestAnimationFrame(positionChoices)
   }
 
   function renderStep() {
@@ -1477,7 +1515,10 @@ function select(n) {
   document.title = title + ' · ' + label(n) + '｜夜城异闻录'
   document.querySelector('#art img').src = background(n) + '.webp'
   document.body.classList.toggle('later', n >= 3)
-  document.body.style.setProperty('--scene', 'url(' + background(n) + '.webp)')
+  document.body.style.setProperty(
+    '--scene',
+    `url("${new URL(background(n) + '.webp', document.baseURI).href}")`,
+  )
   document.querySelector('.chapter').innerHTML =
     '<b></b>' + label(n) + '<span></span>CHAPTER 0' + n
   const ink = document.querySelector('h1 img')

@@ -262,7 +262,7 @@ export function create({ model, room, panel, inspect, finish, record, found }) {
     control.min = 875
     control.max = 1080
     control.value = frequency
-    control.style.cssText = 'width:100%;accent-color:#99e3ee;margin:16px 0;touch-action:pan-y'
+    control.style.cssText = 'width:100%;height:44px;accent-color:#99e3ee;margin:12px 0;touch-action:pan-y'
     control.setAttribute('aria-label', '电台频率')
     display.style.cssText =
       'display:block;text-align:center;font:24px monospace;color:#99e3ee;margin-top:18px'
@@ -280,7 +280,7 @@ export function create({ model, room, panel, inspect, finish, record, found }) {
       const key = document.createElement('button')
       key.textContent = direction < 0 ? '−' : '+'
       key.style.cssText =
-        'font-size:22px;min-width:38px;min-height:38px;border:1px solid #587389;border-radius:8px'
+        'font-size:22px;min-width:44px;min-height:44px;border:1px solid #587389;border-radius:8px;flex:none'
       key.onclick = () => update(direction)
       row.append(key)
     }

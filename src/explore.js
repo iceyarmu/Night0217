@@ -114,6 +114,8 @@ export function explore(visit, updateDistance) {
     cam.updateProjectionMatrix()
   }
   addEventListener('resize', resize)
+  addEventListener('orientationchange', () => setTimeout(resize, 120))
+  window.visualViewport?.addEventListener('resize', resize)
   resize()
   const keys = new Set()
   const stick = $('stick')
@@ -180,6 +182,9 @@ export function explore(visit, updateDistance) {
     pitch = clamp(pitch - dy * 0.004, -1.15, 1.02)
   }
   let drag
+  let stickId = null
+  canvas.oncontextmenu = (e) => e.preventDefault()
+  stick.oncontextmenu = (e) => e.preventDefault()
   canvas.onpointerdown = (e) => {
     if (!enabled || paused()) return
     canvas.setPointerCapture(e.pointerId)
@@ -191,6 +196,12 @@ export function explore(visit, updateDistance) {
     drag.x = e.clientX
     drag.y = e.clientY
   }
+  canvas.onpointerup = (e) => {
+    if (drag?.id === e.pointerId) drag = null
+  }
+  canvas.onpointercancel = (e) => {
+    if (drag?.id === e.pointerId) drag = null
+  }
   canvas.onlostpointercapture = () => (drag = null)
   const joystick = (e) => {
     const rect = stick.getBoundingClientRect()
@@ -201,21 +212,33 @@ export function explore(visit, updateDistance) {
     moveZ = dy / scale
     stick.firstElementChild.style.transform = 'translate(' + moveX * 26 + 'px,' + moveZ * 26 + 'px)'
   }
+  const releaseStick = () => {
+    stickId = null
+    moveX = moveZ = 0
+    stick.firstElementChild.style.transform = ''
+  }
   stick.onpointerdown = (e) => {
     if (!enabled || paused()) return
+    e.preventDefault()
+    stickId = e.pointerId
     stick.setPointerCapture(e.pointerId)
     joystick(e)
   }
   stick.onpointermove = (e) => {
-    if (stick.hasPointerCapture(e.pointerId)) joystick(e)
+    if (stickId === e.pointerId && stick.hasPointerCapture(e.pointerId)) joystick(e)
   }
+  stick.onpointerup = (e) => {
+    if (stickId === e.pointerId) releaseStick()
+  }
+  stick.onpointercancel = (e) => {
+    if (stickId === e.pointerId) releaseStick()
+  }
+  stick.onlostpointercapture = releaseStick
   const release = () => {
     keys.clear()
     drag = null
-    moveX = moveZ = 0
-    stick.firstElementChild.style.transform = ''
+    releaseStick()
   }
-  stick.onlostpointercapture = release
   addEventListener('blur', release)
   addEventListener('keydown', (e) => {
     if (!enabled || paused()) return

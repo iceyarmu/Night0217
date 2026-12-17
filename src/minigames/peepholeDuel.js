@@ -132,7 +132,7 @@ export function runPeepholeDuel({
 
     overlay.innerHTML = `
       <div class="pd-stage" id="pdStage">
-        <img class="pd-bg" src="/n1-peephole.jpg" alt="猫眼门外许川" />
+        <img class="pd-bg" src="n1-peephole.jpg" alt="猫眼门外许川" />
         <div class="pd-vignette r-${rIdx}"></div>
         <div class="pd-stamp" id="pdStamp">证词击破！</div>
 

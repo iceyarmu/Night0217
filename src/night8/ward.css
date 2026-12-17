@@ -10,10 +10,25 @@
 .night8-reader input {
   width: 100%;
   accent-color: #6dc8eb;
-  height: 30px;
+  height: 44px;
   touch-action: pan-y;
   cursor: pointer;
-  margin: 8px auto;
+  margin: 6px auto;
+}
+.night8-reader .seek-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.night8-reader .step-btn {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid #3c7490;
+  background: #0a1f2d;
+  color: #cff6ff;
+  font-size: 20px;
 }
 .night8-reader output {
   font-size: 13px;

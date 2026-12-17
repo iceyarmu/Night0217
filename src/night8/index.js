@@ -251,7 +251,9 @@ export function create({ panel, inspect, model, record, found, room, finish }) {
     for (let i = 0; i < 41; i++)
       element(tapeLine, 'i').style.height =
         6 + Math.abs(Math.sin(i * 7.32) * Math.cos(i * 2.66)) * 41 + 'px'
-    const seek = element(pane, 'input')
+    const seekRow = element(pane, 'div')
+    seekRow.className = 'seek-row'
+    const seek = element(seekRow, 'input')
     seek.type = 'range'
     seek.min = 57
     seek.max = 137
@@ -263,7 +265,20 @@ export function create({ panel, inspect, model, record, found, room, finish }) {
       position = Number(seek.value)
       at.textContent = '0' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '  /  02:17'
       tapeLine.style.setProperty('--head', ((s - 57) / 80) * 100 + '%')
-      cue.textContent = '移动滑块倒带'
+      cue.textContent = '移动滑块或点 −/+ 倒带'
+    }
+    for (const delta of [-1, 1]) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'step-btn'
+      btn.textContent = delta < 0 ? '−' : '+'
+      btn.setAttribute('aria-label', delta < 0 ? '倒退一秒' : '快进一秒')
+      btn.onclick = () => {
+        seek.value = String(Math.max(57, Math.min(137, Number(seek.value) + delta)))
+        update()
+      }
+      if (delta < 0) seekRow.prepend(btn)
+      else seekRow.append(btn)
     }
     seek.oninput = update
     update()
