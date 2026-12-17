@@ -123,7 +123,7 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
           lensEl.classList.add('hot')
           if (holdProgress >= 1) {
             woundFound = true
-            sound?.play?.('shock')
+            sound?.play?.('shutterBoom')
             lensTip.textContent = '看清了'
             noteEl.className = 'ci-note alert'
             noteEl.textContent =
@@ -194,7 +194,9 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
       if (compareRatio >= 76) seenRightNeon = true
       if (!comparedDone && seenLeftCurtain && seenRightNeon) {
         comparedDone = true
+        sound?.play?.('riser')
         sound?.play?.('thunder')
+        sound?.speak?.('n1v_lc_os3')
         noteEl.className = 'ci-note alert'
         noteEl.textContent =
           '窗框、窗帘缺角、窗外那道竖直红霓虹——分毫不差。这张背影照，他就站在这间 704 里拍的。他就是前租客！'
@@ -226,6 +228,7 @@ export function runCameraInspect({ overlay, sound, onComplete }) {
 
   function cleanup() {
     cancelAnimationFrame(raf)
+    sound?.stopVoice?.()
     overlay.hidden = true
     overlay.className = ''
     overlay.replaceChildren()

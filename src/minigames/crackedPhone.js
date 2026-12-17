@@ -21,10 +21,10 @@ export function runCrackedPhone({
   let keyHandler = null
 
   const MEMO_BEATS = [
-    { t: 0, sec: '00:01', line: '（电流沙沙声。很重的喘息，水龙头哗哗冲水，撕开纱布的脆响）', sfx: 'heartbeat' },
-    { t: 1800, sec: '00:02', line: '许川：「七月十九号，凌晨两点。」', sfx: null },
-    { t: 3700, sec: '00:04', line: '许川：「B3 泳馆暗房那单拍全了。老K的人堵在楼下，我挨了一刀，刚夺了刀逃回 704。」', sfx: 'heartbeat' },
-    { t: 6500, sec: '00:07', line: '许川：「机子藏进衣柜底板。要是我今晚没挺过去——把这段发给 9021。」', sfx: 'click' },
+    { at: 0, line: '（旧机电流沙沙作响。急促喘息，撕开纱布的脆响）', sfx: 'gauzeTear' },
+    { at: 0.08, line: '许川：「七月十九号，凌晨两点。」', sfx: null },
+    { at: 0.24, line: '许川：「B3 泳馆暗房那单拍全了。老K的人堵在楼下，我挨了一刀，刚夺了刀逃回 704。」', sfx: 'heartbeat' },
+    { at: 0.63, line: '许川：「机子藏进衣柜底板。要是我今晚没挺过去——把这段发给 9021。」', sfx: 'click' },
   ]
   const beatTimers = []
 
@@ -34,6 +34,7 @@ export function runCrackedPhone({
     clearInterval(memoTimer)
     memoTimer = null
     playingMemo = false
+    sound?.stopVoice?.()
   }
 
   function cleanup() {
@@ -167,15 +168,15 @@ export function runCrackedPhone({
 
           <div class="cp-memo-card" id="cpMemoCard">
             <div class="cp-memo-top">
-              <button type="button" class="cp-play-memo" id="cpPlayMemo">▶ 播放 8 秒录音</button>
+              <button type="button" class="cp-play-memo" id="cpPlayMemo">▶ 播放带血语音</button>
               <div class="cp-wave" id="cpWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <strong id="cpMemoTime">00:00 / 00:08</strong>
+              <strong id="cpMemoTime">00:00 / 00:21</strong>
             </div>
             <div class="cp-memo-sub" id="cpMemoSub">
               ${
                 heardMemo
                   ? '「机子藏进衣柜底板。要是我今晚没挺过去——把这段发给 9021。」'
-                  : '一条 7 月 19 日凌晨 02:00 录下的语音备忘。点开听。'
+                  : '一条 7 月 19 日凌晨 02:00 录下的受伤语音备忘。点开听。'
               }
             </div>
           </div>
@@ -191,11 +192,11 @@ export function runCrackedPhone({
             ${
               heardMemo
                 ? '那把折刀不是他用来杀人的……走廊深处，电梯响了。'
-                : '先点开那条 8 秒录音。'
+                : '先点开那条受伤语音备忘。'
             }
           </span>
           <button type="button" class="mini-btn accent" id="cpDoneBtn" ${heardMemo ? '' : 'disabled'}>
-            ${heardMemo ? '走廊电梯响了——快去门口看猫眼 →' : '听完录音后继续'}
+            ${heardMemo ? '走廊电梯响了——快去门口看猫眼 →' : '听完语音后继续'}
           </button>
         </div>
       </div>
@@ -208,6 +209,28 @@ export function runCrackedPhone({
     const footEl = overlay.querySelector('#cpFootNote')
     const doneBtn = overlay.querySelector('#cpDoneBtn')
 
+    const fmtSec = (sec) => {
+      const s = Math.max(0, Math.floor(sec))
+      return `00:${String(s).padStart(2, '0')}`
+    }
+
+    function finishMemo(totalSec = 21) {
+      if (!playingMemo) return
+      clearMemoTimers()
+      waveEl.classList.remove('playing')
+      timeEl.textContent = `${fmtSec(totalSec)} / ${fmtSec(totalSec)}`
+      playBtn.textContent = '↻ 重听语音'
+      heardMemo = true
+      sound?.hardCut?.(640)
+      beatTimers.push(setTimeout(() => sound?.play?.('ding'), 620))
+      beatTimers.push(setTimeout(() => sound?.play?.('stepsApproach'), 1080))
+      beatTimers.push(setTimeout(() => sound?.play?.('knock'), 1950))
+      footEl.style.color = '#ffd2c8'
+      footEl.textContent = '语音刚停，走廊电梯“叮”了一声——紧接着，704 门口响起三声极轻的敲门声！'
+      doneBtn.disabled = false
+      doneBtn.textContent = '攥紧旧手机，贴近门边看猫眼 →'
+    }
+
     playBtn.onclick = () => {
       if (playingMemo) return
       clearMemoTimers()
@@ -215,35 +238,43 @@ export function runCrackedPhone({
       waveEl.classList.add('playing')
       playBtn.textContent = '播放中…'
       sound?.play?.('click')
+      sound?.play?.('gauzeTear')
+      subEl.textContent = MEMO_BEATS[0].line
 
-      const startAt = performance.now()
-      memoTimer = setInterval(() => {
-        const s = Math.min(8, Math.floor((performance.now() - startAt) / 1000))
-        timeEl.textContent = `00:0${s} / 00:08`
-      }, 250)
-
-      MEMO_BEATS.forEach((b) => {
-        const t = setTimeout(() => {
-          subEl.textContent = b.line
-          if (b.sfx) sound?.play?.(b.sfx)
-        }, b.t)
-        beatTimers.push(t)
+      let shownIdx = 0
+      const startedAudio = sound?.speak?.('n1v_xc_memo', {
+        filter: 'phone',
+        onTimeUpdate: (cur, dur) => {
+          if (!playingMemo) return
+          const total = dur > 0 ? dur : 21
+          timeEl.textContent = `${fmtSec(cur)} / ${fmtSec(total)}`
+          const ratio = cur / total
+          for (let i = shownIdx + 1; i < MEMO_BEATS.length; i++) {
+            if (ratio >= MEMO_BEATS[i].at) {
+              shownIdx = i
+              subEl.textContent = MEMO_BEATS[i].line
+              if (MEMO_BEATS[i].sfx) sound?.play?.(MEMO_BEATS[i].sfx)
+            }
+          }
+        },
+        onEnd: () => finishMemo(21),
       })
 
-      const endT = setTimeout(() => {
-        clearMemoTimers()
-        waveEl.classList.remove('playing')
-        timeEl.textContent = '00:08 / 00:08'
-        playBtn.textContent = '↻ 重听录音'
-        heardMemo = true
-        sound?.play?.('ding')
-        setTimeout(() => sound?.play?.('knock'), 650)
-        footEl.style.color = '#ffd2c8'
-        footEl.textContent = '录音刚停，走廊电梯“叮”了一声——紧接着，704 门口响起三声极轻的敲门声！'
-        doneBtn.disabled = false
-        doneBtn.textContent = '攥紧旧手机，贴近门边看猫眼 →'
-      }, 8600)
-      beatTimers.push(endT)
+      if (!startedAudio) {
+        const fallbackMs = 9200
+        const startAt = performance.now()
+        memoTimer = setInterval(() => {
+          const s = Math.min(9, Math.floor((performance.now() - startAt) / 1000))
+          timeEl.textContent = `${fmtSec(s)} / 00:09`
+        }, 250)
+        MEMO_BEATS.forEach((b) => {
+          const t = setTimeout(() => {
+            subEl.textContent = b.line
+          }, b.at * fallbackMs)
+          beatTimers.push(t)
+        })
+        beatTimers.push(setTimeout(() => finishMemo(9), fallbackMs))
+      }
     }
 
     doneBtn.onclick = () => {

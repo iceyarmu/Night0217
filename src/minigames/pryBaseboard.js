@@ -8,6 +8,7 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
   let progress = 0
   let pulling = false
   let caughtOnce = false
+  let riserFired = false
   let opened = false
   let raf = 0
   let lastT = performance.now()
@@ -98,23 +99,31 @@ export function runPryBaseboard({ overlay, sound, onComplete }) {
       if (pulling) {
         const resist = progress >= 48 && progress <= 66 ? 0.52 : 1
         progress = Math.min(100, progress + dt * 36 * resist)
-        if (now - lastCreak > 520) {
+        if (now - lastCreak > 480) {
           lastCreak = now
-          sound?.play?.('creak')
+          sound?.play?.('pry')
         }
         if (progress >= 54 && !caughtOnce) {
           caughtOnce = true
+          sound?.play?.('woodCrack')
           sound?.play?.('heartbeat')
           stageEl.classList.add('snag')
           setTimeout(() => stageEl.classList.remove('snag'), 280)
           tipEl.textContent = '咔——卡了一下！别松手，再加把劲往上掀！'
-        } else if (progress > 68) {
+        } else if (progress >= 72 && !riserFired) {
+          riserFired = true
+          sound?.play?.('riser')
           tipEl.textContent = '木板翘起来了……下面黑洞洞的，藏着东西！'
         }
         if (progress >= 100) {
           opened = true
           pulling = false
-          sound?.play?.('shock')
+          sound?.hardCut?.(260)
+          setTimeout(() => {
+            sound?.play?.('woodCrack')
+            sound?.play?.('shock')
+          }, 160)
+          setTimeout(() => sound?.play?.('heartbeatRise'), 950)
           coverEl.classList.add('opened')
           titleEl.textContent = '底板彻底掀开了——夹层里是一团发硬的带血纱布，和一把黑色折叠刀。'
           tipEl.className = 'pry-alert'

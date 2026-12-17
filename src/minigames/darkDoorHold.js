@@ -28,6 +28,8 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
   function cleanup() {
     if (raf) cancelAnimationFrame(raf)
     raf = null
+    sound?.setMuffle?.(false)
+    sound?.stopVoice?.()
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener('blur', onBlur)
@@ -141,6 +143,9 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
     if (started && !v && holding && !currentWave(elapsed)) {
       sound?.play?.('click')
     }
+    if (v !== holding) {
+      sound?.setMuffle?.(v, v)
+    }
     holding = v
     holdBtn.classList.toggle('holding', holding)
     stage.classList.toggle('holding', holding)
@@ -186,12 +191,13 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
   function triggerBeats(t) {
     if (t >= 0.9 && beatStage < 0) {
       beatStage = 0
-      sound?.play?.('step')
+      sound?.play?.('stepsApproach')
+      sound?.speak?.('n1v_thug_02', { filter: 'corridor' })
       boots.classList.add('show')
       capEl.textContent = '门外男人：「地上有湿脚印，还有血点子！查 704！」'
-    } else if (t >= 2.2 && beatStage < 1) {
+    } else if (t >= 2.35 && beatStage < 1) {
       beatStage = 1
-      sound?.play?.('knock')
+      sound?.play?.('doorBang')
       shakeDoor()
       capEl.textContent = '咚！咚！重拳砸在门板上。你死死按住他肋侧的伤口，不让血再往外渗。'
     } else if (t >= 4.4 && beatStage < 2) {
@@ -200,6 +206,7 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
     } else if (t >= 6.2 && beatStage < 3) {
       beatStage = 3
       sound?.play?.('step')
+      sound?.play?.('riser')
       beam.classList.add('sweep')
       capEl.textContent = '刺眼的手电光从门缝底端扫了进来！别动，屏住呼吸！'
     } else if (t >= 8.9 && beatStage < 4) {
@@ -208,16 +215,21 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
       capEl.textContent = '手电移开了——快松手喘一口气，他们还没走远。'
     } else if (t >= 10.1 && beatStage < 5) {
       beatStage = 5
-      sound?.play?.('shock')
+      sound?.hardCut?.(260)
+      setTimeout(() => {
+        sound?.play?.('handleWrench')
+        sound?.play?.('shock')
+      }, 150)
       shakeDoor()
       handleBox.classList.add('wrenching')
       handleTag.textContent = '门把被狠拧！'
       beam.classList.add('sweep')
       stage.classList.add('intimate')
       capEl.textContent = '咔哒！门把被暴力下压！黑暗中他沾着冷雨的手掌轻捂住你嘴唇，胸口心跳震耳欲聋。'
-    } else if (t >= 12.4 && beatStage < 6) {
+    } else if (t >= 12.1 && beatStage < 6) {
       beatStage = 6
       sound?.play?.('step')
+      sound?.speak?.('n1v_thug_03', { filter: 'corridor' })
       boots.classList.remove('show')
       beam.classList.remove('sweep')
       handleBox.classList.remove('wrenching')
@@ -318,6 +330,7 @@ export function runDarkDoorHold({ overlay, sound, onSurvive, onCaught }) {
     if (elapsed >= TOTAL) {
       done = true
       cleanup()
+      sound?.setMuffle?.(false)
       sound?.tension?.(0.24)
       onSurvive?.()
       return

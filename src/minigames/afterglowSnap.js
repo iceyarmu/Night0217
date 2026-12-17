@@ -11,7 +11,9 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
       poseWait: '他正偏头看窗外雨景……盯紧对焦游标',
       poseReady: '他回头看镜头了！游标进绿区时立刻按快门！',
       missLine: '「手抖什么？拍糊了可不算数，再对一次。」',
+      missVoice: 'n1v_xc_snap_miss1',
       hitLine: '「行啊，挺会找角度。再来一张，别光拍背。」',
+      hitVoice: 'n1v_xc_snap_hit1',
       speed: 1.55,
       sweetCenter: 50,
       sweetHalf: 11.5,
@@ -24,8 +26,10 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
       tag: '第 2 / 2 张 · 他转身挡镜头',
       poseWait: '他突然转身抬手来抢相机——焦点晃得很快！',
       poseReady: '就在这一瞬！游标掠过中线时按下快门！',
-      missLine: '「呵，太慢了，镜头都要被我抢走了。」',
+      missLine: '「太慢了，镜头都要被我抢走了。」',
+      missVoice: 'n1v_xc_snap_miss2',
       hitLine: '快门闪过的那一秒——他左肋纹身底下，似乎翘起了一角沾红的防水贴。',
+      hitSfx: 'shutterBoom',
       speed: 2.35,
       sweetCenter: 54,
       sweetHalf: 9.2,
@@ -138,6 +142,7 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
     const s = SHOTS[shotIdx]
     if (!inZone) {
       sound?.play?.('click')
+      if (s.missVoice) sound?.speak?.(s.missVoice)
       stageEl.classList.remove('miss-shake')
       void stageEl.offsetWidth
       stageEl.classList.add('miss-shake')
@@ -147,7 +152,8 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
     }
 
     lockedOut = true
-    sound?.play?.('camera')
+    sound?.play?.(s.hitSfx || 'camera')
+    if (s.hitVoice) sound?.speak?.(s.hitVoice)
     triggerFlash()
     imgEl.style.filter = 'blur(0px) brightness(1.06)'
     imgEl.style.transform = 'scale(1.03)'
@@ -162,7 +168,7 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
     countEl.textContent = `${shotIdx + 1} / 2`
 
     if (shotIdx + 1 >= SHOTS.length) {
-      sound?.play?.('heartbeat')
+      setTimeout(() => sound?.play?.('heartbeatRise'), 420)
       setTimeout(() => {
         finished = true
         shutterBtn.disabled = false
@@ -241,6 +247,7 @@ export function runAfterglowSnap({ overlay, sound, onComplete }) {
 
   function cleanup() {
     cancelAnimationFrame(raf)
+    sound?.stopVoice?.()
     stageEl.removeEventListener('pointerdown', onStageClick)
     window.removeEventListener('keydown', onKey)
     overlay.hidden = true

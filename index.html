@@ -120,28 +120,57 @@
       </section>
       <div id="visitor"></div>
     </div>
-    <section id="vnStage" aria-label="终幕演出">
+    <section id="vnStage" aria-label="视觉小说演出">
       <img id="vnBg" src="/night.webp" alt="" />
       <video id="vnVideo" playsinline muted loop preload="auto"></video>
+      <canvas id="vnAtmosphere" aria-hidden="true"></canvas>
       <div id="vnFx"></div>
-      <button id="vnPeek" type="button" aria-label="切换纯享视频">纯享画面</button>
+      <div id="vnBars" aria-hidden="true"></div>
+      <div id="vnHudBar">
+        <button id="vnPeek" type="button" aria-label="切换纯享画面">纯享画面</button>
+        <button id="vnAuto" type="button" aria-pressed="false" aria-label="切换自动播放">自动播放</button>
+        <button id="vnLogBtn" type="button" aria-label="查看对话回顾">回顾</button>
+      </div>
       <div id="vnInsert" hidden></div>
+      <div id="vnImpact" hidden role="button" tabindex="0" aria-label="点击继续">
+        <span id="vnImpactTag"></span>
+        <div id="vnImpactLine"></div>
+        <div id="vnImpactNext">点击继续 ▾</div>
+      </div>
       <div id="vnChoices"></div>
       <div id="vnBox" role="button" tabindex="0" aria-label="点击推进对话">
         <img id="vnPortrait" src="" alt="" hidden />
         <div class="vn-body">
           <div class="vn-meta">
             <span id="vnSpeaker"></span>
+            <button id="vnVoiceBtn" type="button" hidden aria-label="重听语音">
+              <span class="vn-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="vn-voice-lbl">重听</span>
+            </button>
             <span id="vnSceneTag"></span>
           </div>
           <p id="vnLine"></p>
           <div id="vnNext">点击继续 ▾</div>
         </div>
       </div>
+      <div id="vnLog" hidden aria-label="对话回顾">
+        <div class="vn-log-panel">
+          <header class="vn-log-head">
+            <strong>对话回顾</strong>
+            <button id="vnLogClose" type="button" aria-label="关闭回顾">关闭</button>
+          </header>
+          <div id="vnLogList" class="vn-log-list"></div>
+        </div>
+      </div>
       <div id="vnCard">
         <span id="vnEndTag"></span>
         <h2 id="vnEndTitle"></h2>
         <p id="vnEndSub"></p>
+        <button id="vnMusicPill" type="button" hidden aria-label="暂停或继续片尾曲">
+          <span class="vn-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span id="vnMusicTitle"></span>
+          <em id="vnMusicAction">暂停</em>
+        </button>
         <div id="vnEndActions"></div>
       </div>
     </section>

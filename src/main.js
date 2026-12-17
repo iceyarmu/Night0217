@@ -155,10 +155,103 @@ let world,
   lastMeter,
   currentChapter,
   typeTimer,
+  autoTimer,
+  sfxTimers = [],
   miniCleanup = null,
   chatTimers = [],
   chapterModule,
+  vnAutoMode = false,
+  vnUnsubVoice = null,
+  vnUnsubMusic = null,
   opening = 0
+
+function clearSfxTimers() {
+  sfxTimers.forEach((t) => clearTimeout(t))
+  sfxTimers = []
+}
+
+function vnAtmosphereLoop() {
+  const canvas = $('vnAtmosphere')
+  if (!canvas) return
+  const ctx = canvas.getContext('2d')
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const streaks = Array.from({ length: 64 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    len: 0.03 + Math.random() * 0.075,
+    speed: 0.42 + Math.random() * 0.72,
+    alpha: 0.08 + Math.random() * 0.16,
+  }))
+  const bokeh = Array.from({ length: 14 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 18 + Math.random() * 48,
+    dx: (Math.random() - 0.5) * 0.000018,
+    dy: (Math.random() - 0.5) * 0.000014,
+    phase: Math.random() * Math.PI * 2,
+  }))
+  let prev = 0
+  function draw(now) {
+    requestAnimationFrame(draw)
+    if (document.body.dataset.view !== 'cinema' || reduce.matches || now - prev < 33) return
+    const w = canvas.clientWidth
+    const h = canvas.clientHeight
+    if (!w || !h) return
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
+    const dt = Math.min(60, now - prev)
+    prev = now
+    ctx.clearRect(0, 0, w, h)
+
+    const mood = $('vnStage')?.dataset.mood || 'cold'
+    const isRain = Number(document.body.dataset.chapter) === 1
+    if (!isRain) return
+
+    for (const b of bokeh) {
+      b.x = (b.x + b.dx * dt + 1) % 1
+      b.y = (b.y + b.dy * dt + 1) % 1
+      const pulse = 0.55 + 0.45 * Math.sin(now * 0.0014 + b.phase)
+      const g = ctx.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, b.r)
+      if (mood === 'warm') {
+        g.addColorStop(0, `rgba(255, 86, 98, ${(0.095 * pulse).toFixed(3)})`)
+        g.addColorStop(0.55, `rgba(255, 168, 108, ${(0.035 * pulse).toFixed(3)})`)
+      } else if (mood === 'danger') {
+        g.addColorStop(0, `rgba(255, 52, 68, ${(0.12 * pulse).toFixed(3)})`)
+        g.addColorStop(0.55, `rgba(140, 26, 46, ${(0.045 * pulse).toFixed(3)})`)
+      } else if (mood === 'dawn') {
+        g.addColorStop(0, `rgba(176, 224, 245, ${(0.08 * pulse).toFixed(3)})`)
+        g.addColorStop(0.55, `rgba(128, 186, 214, ${(0.03 * pulse).toFixed(3)})`)
+      } else {
+        g.addColorStop(0, `rgba(116, 206, 232, ${(0.075 * pulse).toFixed(3)})`)
+        g.addColorStop(0.55, `rgba(60, 118, 148, ${(0.028 * pulse).toFixed(3)})`)
+      }
+      g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(b.x * w - b.r, b.y * h - b.r, b.r * 2, b.r * 2)
+    }
+
+    const rainAlphaScale = mood === 'dawn' ? 0.14 : mood === 'warm' ? 0.52 : mood === 'danger' ? 1.15 : 0.78
+    ctx.lineWidth = 1
+    ctx.strokeStyle =
+      mood === 'warm'
+        ? `rgba(255, 214, 210, ${(0.22 * rainAlphaScale).toFixed(3)})`
+        : `rgba(168, 226, 248, ${(0.24 * rainAlphaScale).toFixed(3)})`
+    ctx.beginPath()
+    for (const s of streaks) {
+      s.y = (s.y + dt * 0.00055 * s.speed) % 1.15
+      s.x = (s.x - dt * 0.00009 * s.speed + 1.1) % 1.1
+      const sx = s.x * w
+      const sy = (s.y - 0.1) * h
+      ctx.moveTo(sx, sy)
+      ctx.lineTo(sx - s.len * h * 0.16, sy + s.len * h)
+    }
+    ctx.stroke()
+  }
+  requestAnimationFrame(draw)
+}
+vnAtmosphereLoop()
 
 function clearChatTimers() {
   chatTimers.forEach((t) => clearTimeout(t))
@@ -206,6 +299,13 @@ function setStoryClock(timeStr, labelText, urgent = false) {
 function stopCinema() {
   clearTimeout(typeTimer)
   typeTimer = null
+  clearTimeout(autoTimer)
+  autoTimer = null
+  clearSfxTimers()
+  vnUnsubVoice?.()
+  vnUnsubVoice = null
+  vnUnsubMusic?.()
+  vnUnsubMusic = null
   sound.stopVoice()
   const videoEl = $('vnVideo')
   if (videoEl) {
@@ -217,12 +317,44 @@ function stopCinema() {
   const stage = $('vnStage')
   if (stage) {
     stage.onclick = null
-    stage.classList.remove('has-video', 'peek-video')
+    stage.classList.remove(
+      'has-video',
+      'peek-video',
+      'vn-layout-cinema',
+      'vn-layout-impact',
+      'vn-layout-whisper',
+      'vn-layout-dialogue',
+      'voice-playing',
+      'fx-muffle',
+    )
+    delete stage.dataset.mood
   }
   const peekEl = $('vnPeek')
   if (peekEl) {
     peekEl.onclick = null
     peekEl.textContent = '纯享画面'
+  }
+  const autoEl = $('vnAuto')
+  if (autoEl) autoEl.onclick = null
+  const logBtn = $('vnLogBtn')
+  if (logBtn) logBtn.onclick = null
+  const logEl = $('vnLog')
+  if (logEl) logEl.hidden = true
+  const voiceBtn = $('vnVoiceBtn')
+  if (voiceBtn) {
+    voiceBtn.hidden = true
+    voiceBtn.onclick = null
+  }
+  const musicPill = $('vnMusicPill')
+  if (musicPill) {
+    musicPill.hidden = true
+    musicPill.onclick = null
+    musicPill.classList.remove('playing')
+  }
+  const impactEl = $('vnImpact')
+  if (impactEl) {
+    impactEl.hidden = true
+    impactEl.onclick = null
   }
   const insEl = $('vnInsert')
   if (insEl) {
@@ -253,7 +385,15 @@ function distance(meters) {
   const txt = typeof meters === 'string' ? meters : Math.max(0.1, meters).toFixed(1) + ' m'
   if (txt === lastMeter) return
   lastMeter = txt
-  document.querySelectorAll('.dist').forEach((el) => (el.textContent = txt))
+  document.querySelectorAll('.dist').forEach((el) => {
+    el.textContent = txt
+    const wrap = el.closest('em, #mobile')
+    if (wrap) {
+      wrap.classList.remove('dist-alert')
+      void wrap.offsetWidth
+      wrap.classList.add('dist-alert')
+    }
+  })
 }
 function room(hint) {
   sound.stopVoice()
@@ -319,7 +459,7 @@ function renderLine(raw) {
     p.className = 'lie'
     text = text.slice(2)
   }
-  const token = /\{(name|me|who|clue|warn|code):([^}]+)\}/g
+  const token = /\{(name|me|who|clue|warn|code|em|red|soft|sfx):([^}]+)\}/g
   let cursor = 0
   for (const match of text.matchAll(token)) {
     if (match.index > cursor) appendPlain(p, text.slice(cursor, match.index))
@@ -425,10 +565,14 @@ function message(item, side = '') {
   }
   if (isObj && item.recall) {
     line.classList.add('recall-watch')
+    const bar = document.createElement('span')
+    bar.className = 'recall-bar'
+    const holdMs = item.recallMs || 4200
+    bar.style.animationDuration = holdMs + 'ms'
+    line.append(bar)
     row.append(av, line)
     $('messages').append(row)
     scrollMessagesBottom()
-    const holdMs = item.recallMs || 4200
     const t = setTimeout(() => {
       if (!row.isConnected) return
       sound.play('recall')
@@ -502,6 +646,7 @@ function chat(lines, choices, { immediateChoices = false } = {}) {
     const deliver = () => {
       if (isObj && nextItem.onShow) nextItem.onShow()
       message(nextItem)
+      if (isObj && nextItem.distWarn) sound.play(nextItem.distWarn)
       if (isObj && nextItem.sfx) sound.play(nextItem.sfx)
       else if (isIncoming) sound.play('notify')
 
@@ -540,29 +685,46 @@ function respond(labelText, action) {
   ]
 }
 
-function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) {
+function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait, cardMusic }) {
   stopCinema()
   view('cinema')
   const queue = steps.map((s) => ({ ...s }))
+  const historyLog = []
   let index = 0
   let typing = false
   let completeType = null
   let currentBg = ''
   let currentVideo = ''
+  let currentVoiceDone = true
+  let stepCharMs = 24
+  let currentStepRef = null
   const stage = $('vnStage')
   const bgEl = $('vnBg')
   const videoEl = $('vnVideo')
   const peekEl = $('vnPeek')
+  const autoEl = $('vnAuto')
+  const logBtn = $('vnLogBtn')
+  const logEl = $('vnLog')
+  const logClose = $('vnLogClose')
+  const logList = $('vnLogList')
   const insertEl = $('vnInsert')
+  const impactEl = $('vnImpact')
+  const impactTagEl = $('vnImpactTag')
+  const impactLineEl = $('vnImpactLine')
+  const impactNextEl = $('vnImpactNext')
   const fxEl = $('vnFx')
   const boxEl = $('vnBox')
   const portraitEl = $('vnPortrait')
   const speakerEl = $('vnSpeaker')
+  const voiceBtn = $('vnVoiceBtn')
   const sceneTagEl = $('vnSceneTag')
   const lineEl = $('vnLine')
   const nextEl = $('vnNext')
   const choicesEl = $('vnChoices')
   const cardEl = $('vnCard')
+  const musicPill = $('vnMusicPill')
+  const musicTitleEl = $('vnMusicTitle')
+  const musicActionEl = $('vnMusicAction')
 
   boxEl.hidden = false
   bgEl.classList.remove(
@@ -580,14 +742,121 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     insertEl.hidden = true
     insertEl.replaceChildren()
   }
-  stage.classList.remove('has-video', 'peek-video')
+  if (impactEl) impactEl.hidden = true
+  if (logEl) logEl.hidden = true
+  stage.classList.remove('has-video', 'peek-video', 'voice-playing', 'fx-muffle')
   cardEl.classList.remove('open')
+
+  function syncAutoBtn() {
+    if (!autoEl) return
+    autoEl.setAttribute('aria-pressed', String(vnAutoMode))
+    autoEl.textContent = vnAutoMode ? '自动中' : '自动播放'
+  }
+  syncAutoBtn()
+
+  function syncMusicPill(st) {
+    if (!musicPill) return
+    const cur = st || sound.getMusicState()
+    if (!cur.active || !cardEl.classList.contains('open')) {
+      musicPill.hidden = true
+      return
+    }
+    musicPill.hidden = false
+    musicPill.classList.toggle('playing', cur.playing)
+    if (musicTitleEl) musicTitleEl.textContent = cur.title || '片尾主题曲'
+    if (musicActionEl) musicActionEl.textContent = cur.playing ? '暂停' : '继续'
+  }
+  vnUnsubMusic = sound.onMusicChange(syncMusicPill)
+
+  function scheduleAutoAdvance() {
+    clearTimeout(autoTimer)
+    autoTimer = null
+    if (!vnAutoMode || typing || !currentVoiceDone) return
+    if (choicesEl.childElementCount || cardEl.classList.contains('open')) return
+    if (logEl && !logEl.hidden) return
+    const step = currentStepRef
+    if (!step || step.choices?.length || step.interact) return
+    const hadVoice = Boolean(step.voice && sound.hasVoice(step.voice))
+    const plainLen = (step.text || '').replace(/\{[^:]+:([^}]+)\}/g, '$1').length
+    const waitMs = hadVoice ? 900 : Math.max(1700, Math.min(4200, 950 + plainLen * 48))
+    autoTimer = setTimeout(() => {
+      if (!vnAutoMode || typing || choicesEl.childElementCount) return
+      if (logEl && !logEl.hidden) return
+      index++
+      renderStep()
+    }, waitMs)
+  }
+
+  vnUnsubVoice = sound.onVoiceChange((playing) => {
+    stage.classList.toggle('voice-playing', playing)
+  })
+
   if (peekEl) {
     peekEl.textContent = '纯享画面'
     peekEl.onclick = (e) => {
       e.stopPropagation()
       const hiding = stage.classList.toggle('peek-video')
       peekEl.textContent = hiding ? '显示字幕' : '纯享画面'
+    }
+  }
+  if (autoEl) {
+    autoEl.onclick = (e) => {
+      e.stopPropagation()
+      sound.play('click')
+      vnAutoMode = !vnAutoMode
+      syncAutoBtn()
+      if (vnAutoMode) scheduleAutoAdvance()
+      else {
+        clearTimeout(autoTimer)
+        autoTimer = null
+      }
+    }
+  }
+  if (logBtn && logEl && logList) {
+    logBtn.onclick = (e) => {
+      e.stopPropagation()
+      sound.play('click')
+      clearTimeout(autoTimer)
+      logList.replaceChildren()
+      for (const entry of historyLog) {
+        const item = document.createElement('div')
+        item.className = 'vn-log-item'
+        const meta = document.createElement('div')
+        meta.className = 'vn-log-meta'
+        const who = document.createElement('span')
+        who.className = 'vn-log-who'
+        who.dataset.role = entry.role || ''
+        who.textContent = entry.who || '旁白'
+        meta.append(who)
+        if (entry.voice && sound.hasVoice(entry.voice)) {
+          const playB = document.createElement('button')
+          playB.type = 'button'
+          playB.className = 'vn-log-play'
+          playB.textContent = '▶ 重听'
+          playB.onclick = () => sound.speak(entry.voice, { filter: entry.voiceFilter })
+          meta.append(playB)
+        }
+        const body = document.createElement('p')
+        body.append(...renderLine(entry.text).childNodes)
+        item.append(meta, body)
+        logList.append(item)
+      }
+      logEl.hidden = false
+      logList.scrollTop = logList.scrollHeight
+    }
+    if (logClose) {
+      logClose.onclick = (e) => {
+        e.stopPropagation()
+        sound.play('click')
+        logEl.hidden = true
+        scheduleAutoAdvance()
+      }
+    }
+    logEl.onclick = (e) => {
+      if (e.target === logEl) {
+        logEl.hidden = true
+        scheduleAutoAdvance()
+      }
     }
   }
 
@@ -603,17 +872,20 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   }
 
   function showCard() {
+    clearTimeout(autoTimer)
+    clearSfxTimers()
     if (onDone) {
       stopCinema()
       return onDone()
     }
     boxEl.hidden = true
+    if (impactEl) impactEl.hidden = true
     choicesEl.replaceChildren()
     if (insertEl) {
       insertEl.hidden = true
       insertEl.replaceChildren()
     }
-    stage.classList.remove('has-video', 'peek-video')
+    stage.classList.remove('has-video', 'peek-video', 'vn-layout-impact', 'vn-layout-cinema')
     bgEl.classList.add('blur-end')
     videoEl?.classList.add('blur-end')
     $('vnEndTag').textContent = tag
@@ -627,17 +899,33 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
       if (primary) btn.className = 'primary-end'
       btn.onclick = () => {
         sound.play('click')
+        sound.stopEndingPiano()
+        sound.stopMusic(650)
         stopCinema()
         fn()
       }
       bar.append(btn)
     })
     cardEl.classList.add('open')
+
+    if (cardMusic) {
+      sound.stopEndingPiano()
+      sound.playMusic(cardMusic.id, cardMusic)
+    }
+    if (musicPill) {
+      musicPill.onclick = (e) => {
+        e.stopPropagation()
+        sound.toggleMusicPause()
+      }
+    }
+    syncMusicPill()
   }
 
   function showChoices(list) {
+    clearTimeout(autoTimer)
     choicesEl.replaceChildren()
     nextEl.hidden = true
+    if (impactNextEl) impactNextEl.hidden = true
     for (const item of list) {
       const btn = document.createElement('button')
       btn.textContent = item.label
@@ -660,6 +948,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   }
 
   function showInteract(act) {
+    clearTimeout(autoTimer)
     choicesEl.replaceChildren()
     nextEl.hidden = true
     const btn = document.createElement('button')
@@ -683,8 +972,26 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   function renderStep() {
     clearTimeout(typeTimer)
     typeTimer = null
+    clearTimeout(autoTimer)
+    autoTimer = null
+    clearSfxTimers()
     if (index >= queue.length) return showCard()
     const step = queue[index]
+    currentStepRef = step
+
+    historyLog.push({
+      who: step.who,
+      role: step.role,
+      text: step.text,
+      voice: step.voice,
+      voiceFilter: step.voiceFilter,
+    })
+
+    const layout = step.layout || 'dialogue'
+    stage.classList.remove('vn-layout-cinema', 'vn-layout-impact', 'vn-layout-whisper', 'vn-layout-dialogue')
+    stage.classList.add('vn-layout-' + layout)
+    if (step.mood) stage.dataset.mood = step.mood
+
     if (step.bg && step.bg !== currentBg) {
       currentBg = step.bg
       bgEl.src = step.bg.replace(/^\/+/, '')
@@ -727,28 +1034,187 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     bgEl.classList.toggle('darkened', Boolean(step.darkBg))
     videoEl?.classList.toggle('darkened', Boolean(step.darkBg))
     fxEl.className = step.fx ? 'fx-' + step.fx : ''
-    if (step.shake) {
+
+    // Audio atmosphere, music & cinematic cue scheduling
+    if (step.rainTone) sound.setRainTone(step.rainTone)
+    if (typeof step.shower === 'boolean') sound.setShower(step.shower)
+    if (typeof step.drip === 'boolean') sound.setDrip(step.drip)
+    if (typeof step.muffle === 'boolean') {
+      sound.setMuffle(step.muffle, Boolean(step.muffleHit))
+      stage.classList.toggle('fx-muffle', step.muffle)
+    }
+    if (step.endingPiano === false) sound.stopEndingPiano()
+    else if (typeof step.endingPiano === 'string') sound.playEndingPiano(step.endingPiano)
+
+    if (step.music === false) {
+      sound.stopMusic(typeof step.musicFadeMs === 'number' ? step.musicFadeMs : 900)
+    } else if (step.music && typeof step.music === 'object') {
+      sound.playMusic(step.music.id, step.music)
+    }
+    if (typeof step.musicVolume === 'number') {
+      sound.setMusicVolume(step.musicVolume, step.musicFadeMs || 1000)
+    }
+    if (typeof step.tension === 'number') sound.tension(step.tension)
+
+    const fireShake = () => {
       stage.classList.remove('shake')
       void stage.offsetWidth
       stage.classList.add('shake')
     }
-    if (step.sfx) sound.play(step.sfx)
-    if (step.voice) sound.speak(step.voice)
-    else if (!step.keepVoice) sound.stopVoice()
-    if (typeof step.tension === 'number') sound.tension(step.tension)
+
+    if (step.hardCut) {
+      sound.hardCut(step.hardCut)
+    }
+    const sfxDelay = typeof step.sfxDelay === 'number' ? step.sfxDelay : step.hardCut ? 260 : 0
+    if (step.sfx) {
+      if (sfxDelay > 0) {
+        sfxTimers.push(
+          setTimeout(() => {
+            sound.play(step.sfx)
+            if (step.shake) fireShake()
+          }, sfxDelay),
+        )
+      } else {
+        sound.play(step.sfx)
+        if (step.shake) fireShake()
+      }
+    } else if (step.shake) {
+      fireShake()
+    }
+    if (step.sfx2) {
+      sfxTimers.push(
+        setTimeout(() => sound.play(step.sfx2), typeof step.sfx2Delay === 'number' ? step.sfx2Delay : sfxDelay + 420),
+      )
+    }
+
+    const hasStepVoice = Boolean(step.voice && sound.hasVoice(step.voice))
+    currentVoiceDone = !hasStepVoice
+    stepCharMs = layout === 'cinema' ? 24 : 20
+
+    if (voiceBtn) {
+      if (hasStepVoice) {
+        voiceBtn.hidden = false
+        voiceBtn.onclick = (e) => {
+          e.stopPropagation()
+          sound.speak(step.voice, { filter: step.voiceFilter })
+        }
+      } else {
+        voiceBtn.hidden = true
+        voiceBtn.onclick = null
+      }
+    }
+
+    const plainSpokenLen = Math.max(
+      8,
+      (step.text || '').replace(/\{[^:]+:([^}]+)\}/g, '$1').length,
+    )
+
+    if (hasStepVoice) {
+      const voiceDelay = step.hardCut ? Math.min(360, sfxDelay + 80) : step.voiceDelay || 0
+      const startVoiceNow = () => {
+        sound.speak(step.voice, {
+          filter: step.voiceFilter,
+          onDuration: (dur) => {
+            if (dur > 0.6) {
+              const targetMs = (dur * 1000 * 0.72) / plainSpokenLen
+              stepCharMs = Math.max(14, Math.min(48, Math.round(targetMs)))
+            }
+          },
+          onEnd: () => {
+            currentVoiceDone = true
+            scheduleAutoAdvance()
+          },
+        })
+      }
+      if (voiceDelay > 0) {
+        sfxTimers.push(setTimeout(startVoiceNow, voiceDelay))
+      } else {
+        startVoiceNow()
+      }
+    } else if (!step.keepVoice) {
+      sound.stopVoice()
+    }
+
+    choicesEl.replaceChildren()
+
+    if (layout === 'impact' && impactEl) {
+      boxEl.hidden = true
+      impactEl.hidden = false
+      impactEl.classList.remove('pop')
+      void impactEl.offsetWidth
+      impactEl.classList.add('pop')
+      if (impactTagEl) impactTagEl.textContent = step.scene || ''
+      impactLineEl.replaceChildren(...renderLine(step.text).childNodes)
+      if (impactNextEl) impactNextEl.hidden = true
+
+      const nodes = []
+      const walker = document.createTreeWalker(impactLineEl, NodeFilter.SHOW_TEXT)
+      let n
+      while ((n = walker.nextNode())) {
+        if (n.nodeValue.length) {
+          nodes.push({ node: n, full: n.nodeValue })
+          n.nodeValue = ''
+        }
+      }
+      let ni = 0,
+        ci = 0
+      typing = true
+
+      completeType = () => {
+        clearTimeout(typeTimer)
+        typeTimer = null
+        for (const item of nodes) item.node.nodeValue = item.full
+        typing = false
+        if (step.interact) showInteract(step.interact)
+        else if (step.choices?.length) showChoices(step.choices)
+        else {
+          if (impactNextEl) impactNextEl.hidden = false
+          scheduleAutoAdvance()
+        }
+      }
+
+      function tickImpact() {
+        if (ni >= nodes.length) return completeType()
+        const cur = nodes[ni]
+        ci++
+        cur.node.nodeValue = cur.full.slice(0, ci)
+        const ch = cur.full[ci - 1]
+        if (ci >= cur.full.length) {
+          ni++
+          ci = 0
+        }
+        const pause = '。！？…—'.includes(ch) ? 110 : '，、：'.includes(ch) ? 55 : stepCharMs + 6
+        typeTimer = setTimeout(tickImpact, pause)
+      }
+      typeTimer = setTimeout(tickImpact, step.hardCut ? 180 : 40)
+      return
+    }
+
+    if (impactEl) impactEl.hidden = true
+    boxEl.hidden = false
+
     speakerEl.replaceChildren()
-    if (step.who) {
+    const isCinemaLayout = layout === 'cinema'
+    if (step.who && !isCinemaLayout) {
       speakerEl.append(document.createTextNode(step.who))
       if (step.role === 'me' && !step.text.includes('「')) {
         const badge = document.createElement('span')
         badge.className = 'vn-os-badge'
-        badge.textContent = '内心'
+        badge.textContent = hasStepVoice ? '独白' : '内心'
         speakerEl.append(badge)
       }
     }
-    if (step.role) speakerEl.dataset.role = step.role
-    else delete speakerEl.dataset.role
-    if (step.portrait) {
+    if (step.role && !isCinemaLayout) {
+      speakerEl.dataset.role = step.role
+      boxEl.dataset.role = step.role
+    } else {
+      delete speakerEl.dataset.role
+      delete boxEl.dataset.role
+    }
+
+    if (isCinemaLayout) {
+      portraitEl.hidden = true
+    } else if (step.portrait) {
       portraitEl.src = step.portrait.replace(/^\/+/, '')
       portraitEl.dataset.role = step.role || 'name'
       portraitEl.hidden = false
@@ -765,7 +1231,6 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     }
     sceneTagEl.textContent =
       (step.scene ? step.scene + '　·　' : '') + (index + 1) + ' / ' + queue.length
-    choicesEl.replaceChildren()
 
     lineEl.className = step.role === 'doc' ? 'is-doc' : ''
     lineEl.replaceChildren()
@@ -825,7 +1290,10 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
       typing = false
       if (step.interact) showInteract(step.interact)
       else if (step.choices?.length) showChoices(step.choices)
-      else nextEl.hidden = false
+      else {
+        nextEl.hidden = false
+        scheduleAutoAdvance()
+      }
     }
 
     function tick() {
@@ -838,7 +1306,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
         ni++
         ci = 0
       }
-      const pause = '。！？…—'.includes(ch) ? 68 : '，、：'.includes(ch) ? 40 : 18
+      const pause = '。！？…—'.includes(ch) ? 84 : '，、：'.includes(ch) ? 48 : stepCharMs
       typeTimer = setTimeout(tick, pause)
     }
     tick()
@@ -846,6 +1314,9 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
 
   function advance() {
     if (document.querySelector('dialog[open]')) return
+    if (logEl && !logEl.hidden) return
+    clearTimeout(autoTimer)
+    autoTimer = null
     if (typing) {
       completeType?.()
       return
@@ -857,7 +1328,7 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
   }
 
   $('vnStage').onclick = (e) => {
-    if (e.target.closest('#vnChoices, #vnCard, #vnPeek, button')) return
+    if (e.target.closest('#vnChoices, #vnCard, #vnHudBar, #vnLog, #vnVoiceBtn, button')) return
     if (stage.classList.contains('peek-video')) {
       stage.classList.remove('peek-video')
       if (peekEl) peekEl.textContent = '纯享画面'
@@ -866,8 +1337,15 @@ function playCinema({ tag, title, subtitle, steps, actions, onDone, portrait }) 
     advance()
   }
   boxEl.onclick = (e) => {
+    if (e.target.closest('#vnVoiceBtn')) return
     e.stopPropagation()
     advance()
+  }
+  if (impactEl) {
+    impactEl.onclick = (e) => {
+      e.stopPropagation()
+      advance()
+    }
   }
   boxEl.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -981,6 +1459,7 @@ function home() {
   clearTimeout(delay)
   document.body.classList.remove('scanning', 'has-ending-cg')
   clearTimeout(tipTimer)
+  sound.resetNight1Audio()
   sound.tension(0)
   view('cover')
   currentChapter?.stop?.()
@@ -1066,9 +1545,15 @@ $('confirm').onclose = () => {
 }
 addEventListener('keydown', (e) => {
   if (document.body.dataset.view !== 'cinema' || document.querySelector('dialog[open]')) return
+  const logEl = $('vnLog')
+  if (logEl && !logEl.hidden) {
+    if (e.key === 'Escape') logEl.hidden = true
+    return
+  }
   if (e.key === 'Enter' || e.key === ' ') {
     if ($('vnCard').classList.contains('open') || $('vnChoices').childElementCount) return
     e.preventDefault()
-    $('vnBox').click()
+    if (!$('vnImpact')?.hidden) $('vnImpact').click()
+    else $('vnBox').click()
   }
 })

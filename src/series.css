@@ -5648,3 +5648,597 @@ body.scanning #n1Threat {
   object-fit: cover;
   display: block;
 }
+
+
+/* ==========================================================================
+   CINEMATIC VISUAL NOVEL STAGING, TYPOGRAPHY & AUDIO-VISUAL CONTROLS
+   ========================================================================== */
+
+#vnAtmosphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.92;
+}
+
+#vnBars {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+#vnBars:before,
+#vnBars:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #020509;
+  transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#vnBars:before {
+  top: 0;
+}
+#vnBars:after {
+  bottom: 0;
+}
+#vnStage.vn-layout-cinema #vnBars:before,
+#vnStage.vn-layout-cinema #vnBars:after,
+#vnStage.vn-layout-impact #vnBars:before,
+#vnStage.vn-layout-impact #vnBars:after {
+  height: clamp(24px, 5.2vh, 52px);
+}
+
+#vnStage[data-mood='warm'] #vnFx {
+  background:
+    radial-gradient(ellipse at 72% 38%, rgba(255, 76, 86, 0.16), transparent 58%),
+    radial-gradient(ellipse at center 35%, transparent 45%, rgba(8, 3, 6, 0.58) 100%),
+    linear-gradient(0deg, rgba(12, 4, 8, 0.82) 0%, transparent 42%);
+}
+#vnStage[data-mood='cold'] #vnFx {
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(74, 152, 186, 0.08), transparent 55%),
+    radial-gradient(ellipse at center 38%, transparent 40%, rgba(1, 7, 14, 0.68) 100%),
+    linear-gradient(0deg, rgba(2, 9, 16, 0.84) 0%, transparent 44%);
+}
+#vnStage[data-mood='danger'] #vnFx {
+  background:
+    radial-gradient(ellipse at center 42%, transparent 32%, rgba(26, 3, 8, 0.76) 100%),
+    linear-gradient(0deg, rgba(16, 3, 7, 0.86) 0%, transparent 42%);
+  box-shadow: inset 0 0 95px rgba(200, 24, 42, 0.24);
+}
+#vnStage[data-mood='dawn'] #vnFx {
+  background:
+    radial-gradient(ellipse at 55% 22%, rgba(182, 224, 244, 0.14), transparent 55%),
+    radial-gradient(ellipse at center 40%, transparent 46%, rgba(4, 10, 18, 0.48) 100%),
+    linear-gradient(0deg, rgba(4, 10, 18, 0.72) 0%, transparent 40%);
+}
+#vnStage.fx-muffle #vnBg,
+#vnStage.fx-muffle #vnVideo {
+  filter: brightness(0.62) saturate(0.72) blur(1.4px);
+  transition: filter 0.35s ease;
+}
+#vnStage.fx-muffle #vnFx {
+  box-shadow: inset 0 0 130px 28px rgba(0, 6, 14, 0.84);
+}
+
+#vnHudBar {
+  position: absolute;
+  left: clamp(16px, 3vw, 34px);
+  top: clamp(16px, 3vh, 28px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#vnHudBar button {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #cfe9f2;
+  background: rgba(6, 18, 28, 0.68);
+  border: 1px solid rgba(154, 228, 245, 0.34);
+  backdrop-filter: blur(10px);
+  transition: background 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
+}
+#vnHudBar button:hover {
+  background: rgba(20, 56, 76, 0.84);
+  border-color: rgba(154, 235, 243, 0.75);
+  color: #fff;
+}
+#vnHudBar #vnPeek {
+  display: inline-flex !important;
+  position: static !important;
+}
+#vnHudBar #vnAuto[aria-pressed='true'] {
+  background: rgba(182, 46, 62, 0.72);
+  border-color: rgba(255, 134, 142, 0.85);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255, 78, 92, 0.32);
+}
+#vnStage.peek-video #vnAuto,
+#vnStage.peek-video #vnLogBtn,
+#vnStage.peek-video #vnImpact,
+#vnStage.peek-video #vnInsert {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#vnVoiceBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: #baeef8;
+  background: rgba(16, 46, 62, 0.66);
+  border: 1px solid rgba(132, 226, 245, 0.42);
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+#vnVoiceBtn[hidden] {
+  display: none;
+}
+#vnVoiceBtn:hover {
+  background: rgba(34, 86, 110, 0.88);
+  border-color: #96f0ff;
+  color: #fff;
+}
+.vn-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.vn-eq i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: #84edff;
+  opacity: 0.65;
+  transition: height 0.2s;
+}
+#vnStage.voice-playing .vn-eq i,
+#vnMusicPill.playing .vn-eq i {
+  opacity: 1;
+  animation: vnEqBar 0.52s infinite alternate ease-in-out;
+}
+#vnStage.voice-playing .vn-eq i:nth-child(2),
+#vnMusicPill.playing .vn-eq i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+#vnStage.voice-playing .vn-eq i:nth-child(3),
+#vnMusicPill.playing .vn-eq i:nth-child(3) {
+  animation-delay: 0.26s;
+}
+#vnStage.voice-playing .vn-eq i:nth-child(4),
+#vnMusicPill.playing .vn-eq i:nth-child(4) {
+  animation-delay: 0.08s;
+}
+@keyframes vnEqBar {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 11px;
+  }
+}
+
+/* Ending Theme Music Pill inside Ending Card */
+#vnMusicPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: -14px 0 26px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(24, 14, 22, 0.72);
+  border: 1px solid rgba(255, 134, 146, 0.44);
+  backdrop-filter: blur(12px);
+  color: #f6e7ec;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+#vnMusicPill[hidden] {
+  display: none;
+}
+#vnMusicPill:hover {
+  background: rgba(48, 22, 34, 0.86);
+  border-color: rgba(255, 162, 172, 0.75);
+  transform: translateY(-1px);
+}
+#vnMusicPill .vn-eq i {
+  background: #ff98a2;
+}
+#vnMusicAction {
+  font-style: normal;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 114, 128, 0.2);
+  color: #ffc2c8;
+}
+
+#vnBox {
+  transition:
+    background 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    padding 0.35s ease;
+}
+#vnBox[data-role='name'] {
+  border-color: rgba(126, 232, 248, 0.4);
+  box-shadow:
+    0 20px 64px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(140, 238, 255, 0.28);
+}
+#vnBox[data-role='me'] {
+  border-color: rgba(255, 206, 148, 0.38);
+  box-shadow:
+    0 20px 64px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 214, 158, 0.24);
+}
+#vnBox[data-role='who'] {
+  border-color: rgba(255, 96, 108, 0.56);
+  background: linear-gradient(180deg, rgba(32, 10, 15, 0.88), rgba(14, 5, 9, 0.95));
+}
+#vnStage.voice-playing #vnPortrait {
+  box-shadow:
+    0 0 22px rgba(132, 236, 252, 0.42),
+    0 6px 20px rgba(0, 0, 0, 0.6);
+  border-color: rgba(158, 244, 255, 0.85);
+}
+#vnStage.voice-playing #vnPortrait[data-role='me'] {
+  box-shadow:
+    0 0 22px rgba(255, 204, 138, 0.42),
+    0 6px 20px rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 216, 162, 0.88);
+}
+
+/* LAYOUT 1: Widescreen Borderless Cinema Subtitle */
+#vnStage.vn-layout-cinema #vnBox {
+  bottom: clamp(42px, 7.2vh, 72px);
+  width: min(820px, 90vw);
+  min-height: 0;
+  padding: 18px 28px 14px;
+  border-radius: 0;
+  border: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(2, 7, 13, 0.64) 14%,
+    rgba(2, 7, 13, 0.64) 86%,
+    transparent 100%
+  );
+  backdrop-filter: blur(4px);
+  box-shadow: none;
+  text-align: center;
+}
+#vnStage.vn-layout-cinema .vn-meta {
+  justify-content: center;
+  min-height: 18px;
+  margin-bottom: 8px;
+}
+#vnStage.vn-layout-cinema #vnSceneTag {
+  margin-left: 0;
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(188, 218, 232, 0.72);
+}
+#vnStage.vn-layout-cinema #vnLine {
+  font:
+    400 clamp(17px, 1.55vw, 21px) / 1.95 'STZhongsong',
+    'Songti SC',
+    'PingFang SC',
+    serif;
+  letter-spacing: 0.09em;
+  color: #f4f9fc;
+  text-shadow:
+    0 2px 14px rgba(0, 0, 0, 0.95),
+    0 0 26px rgba(0, 0, 0, 0.85);
+  min-height: 2.2em;
+}
+#vnStage.vn-layout-cinema #vnNext {
+  text-align: center;
+  padding-top: 10px;
+  font-size: 11.5px;
+  color: rgba(184, 224, 236, 0.72);
+}
+
+/* LAYOUT 2: Intimate Whisper Frosted Ribbon */
+#vnStage.vn-layout-whisper #vnBox {
+  width: min(840px, 90vw);
+  background: linear-gradient(135deg, rgba(24, 11, 18, 0.72), rgba(7, 15, 24, 0.82));
+  border: 1px solid rgba(255, 134, 148, 0.34);
+  box-shadow:
+    0 24px 72px rgba(0, 0, 0, 0.68),
+    0 0 42px rgba(255, 76, 94, 0.14);
+}
+#vnStage.vn-layout-whisper[data-mood='cold'] #vnBox {
+  background: linear-gradient(135deg, rgba(8, 20, 32, 0.74), rgba(4, 11, 20, 0.84));
+  border-color: rgba(136, 224, 244, 0.34);
+  box-shadow:
+    0 24px 72px rgba(0, 0, 0, 0.68),
+    0 0 38px rgba(102, 212, 240, 0.12);
+}
+#vnStage.vn-layout-whisper #vnLine {
+  letter-spacing: 0.08em;
+}
+
+/* LAYOUT 3: Dramatic Full-Screen Impact Typography Card */
+#vnImpact {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 6vw, 80px);
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(2, 6, 12, 0.42), rgba(1, 4, 9, 0.82));
+  cursor: pointer;
+}
+#vnImpact[hidden] {
+  display: none;
+}
+#vnImpact.pop #vnImpactLine {
+  animation: vnImpactPop 0.48s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@keyframes vnImpactPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+#vnImpactTag {
+  font-size: 12.5px;
+  letter-spacing: 0.32em;
+  color: rgba(255, 134, 142, 0.86);
+  margin-bottom: 18px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+#vnImpactTag:empty {
+  display: none;
+}
+#vnImpactLine {
+  max-width: min(760px, 88vw);
+  font:
+    600 clamp(22px, 3vw, 36px) / 1.65 'STZhongsong',
+    'Songti SC',
+    serif;
+  letter-spacing: 0.12em;
+  color: #f8fcff;
+  text-shadow:
+    0 4px 30px rgba(0, 0, 0, 0.96),
+    0 0 42px rgba(255, 76, 92, 0.22);
+}
+#vnImpactNext {
+  position: absolute;
+  bottom: clamp(46px, 9vh, 84px);
+  font-size: 12.5px;
+  letter-spacing: 0.22em;
+  color: rgba(178, 228, 240, 0.8);
+  animation: vnBlink 1.15s ease-in-out infinite alternate;
+}
+#vnImpactNext[hidden] {
+  display: none;
+}
+
+/* Expressive Visual Novel Inline Tokens */
+.hl-em {
+  color: #ffe8bc;
+  font-weight: 600;
+  font-size: 1.08em;
+  text-shadow: 0 0 18px rgba(255, 198, 126, 0.44);
+}
+.hl-red {
+  color: #ff6974;
+  font-weight: 700;
+  font-size: 1.08em;
+  text-shadow: 0 0 22px rgba(255, 56, 72, 0.56);
+  display: inline-block;
+  animation: hlShiver 2.4s ease-in-out infinite;
+}
+@keyframes hlShiver {
+  0%, 90%, 100% {
+    transform: translate(0, 0);
+  }
+  93% {
+    transform: translate(-1px, 0.5px);
+  }
+  96% {
+    transform: translate(1px, -0.5px);
+  }
+}
+.hl-soft {
+  color: #cce3ed;
+  opacity: 0.88;
+  font-style: italic;
+  letter-spacing: 0.09em;
+}
+.hl-sfx {
+  display: inline-block;
+  margin: 0 3px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-style: normal;
+  font-size: 0.94em;
+  letter-spacing: 0.14em;
+  color: #fff6e8;
+  background: linear-gradient(135deg, rgba(255, 86, 98, 0.3), rgba(140, 26, 40, 0.42));
+  border: 1px solid rgba(255, 134, 142, 0.56);
+  box-shadow: 0 0 14px rgba(255, 76, 90, 0.28);
+  animation: sfxPop 0.34s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+@keyframes sfxPop {
+  from {
+    transform: scale(1.24);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Dialogue History Log Overlay */
+#vnStage:has(#vnLog:not([hidden])) {
+  z-index: 15;
+}
+#vnLog {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: rgba(2, 7, 13, 0.78);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 40px);
+}
+#vnLog[hidden] {
+  display: none;
+}
+.vn-log-panel {
+  width: min(680px, 94vw);
+  max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: rgba(7, 18, 28, 0.94);
+  border: 1px solid rgba(146, 224, 242, 0.32);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82);
+  overflow: hidden;
+}
+.vn-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(146, 224, 242, 0.16);
+}
+.vn-log-head strong {
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  color: #e4f6fc;
+}
+.vn-log-head button {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(146, 224, 242, 0.4);
+  font-size: 12.5px;
+  color: #d0f0f8;
+}
+.vn-log-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scrollbar-width: thin;
+}
+.vn-log-item {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(146, 224, 242, 0.1);
+}
+.vn-log-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+.vn-log-who {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #9ec0ce;
+}
+.vn-log-who[data-role='name'] {
+  color: #82f0ff;
+}
+.vn-log-who[data-role='me'] {
+  color: #ffd79e;
+}
+.vn-log-who[data-role='who'] {
+  color: #ff8c92;
+}
+.vn-log-play {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #a9eefb;
+  border: 1px solid rgba(132, 226, 245, 0.42);
+  background: rgba(18, 52, 70, 0.55);
+}
+.vn-log-play:hover {
+  background: rgba(34, 92, 118, 0.85);
+  color: #fff;
+}
+.vn-log-item p {
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: #ddeef4;
+}
+
+/* Phone Chat Distance Alert Pulse & 4.2s Recall Countdown Bar */
+.dist-alert {
+  animation: distPulse 0.9s ease-out;
+}
+@keyframes distPulse {
+  0% {
+    color: #fff;
+    text-shadow: 0 0 18px #ff3c4a;
+    transform: scale(1.16);
+  }
+  45% {
+    color: #ff6972;
+    text-shadow: 0 0 12px #ff3c4a;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.bubble.recall-watch {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 14px;
+}
+.recall-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #ff7880, #ff2e42);
+  transform-origin: left;
+  animation: recallDrain linear forwards;
+}
+@keyframes recallDrain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
